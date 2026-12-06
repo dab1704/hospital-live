@@ -31,7 +31,6 @@ export function cameraOffsetAt(progress) {
  * so we shift the picture right (or up) to keep the ambulance clear of it.
  */
 export function framingShift(width) {
-  if (width > 900) return { x: -0.2, y: 0 };
   if (width <= 700) return { x: 0, y: 0.2 };
-  return { x: -0.12, y: 0 };
+  return { x: -0.24, y: 0 };
 }
