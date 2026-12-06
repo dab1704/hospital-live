@@ -47,11 +47,11 @@ Tests cover the ranking rules (no stroke patient sent to a hospital without a st
 
 ## Put it online for free
 
-The repo includes a GitHub Actions workflow that publishes `client/` to GitHub Pages (demo mode, no server). Pages is free for **public** repos.
+The site runs on GitHub Pages in demo mode (no server needed).
 
-1. Make the repo public: **Settings → General → Danger Zone → Change visibility**.
-2. Go to **Settings → Pages** and set **Source** to **GitHub Actions**.
-3. Push any change to `main`. Your site appears at `https://dab1704.github.io/hospital-live/`.
+1. Go to **Settings → Pages**.
+2. Under **Build and deployment**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`, and click **Save**.
+3. After a minute it is live at **https://dab1704.github.io/hospital-live/** (the root page forwards to `client/`).
 
 ## Tech
 
