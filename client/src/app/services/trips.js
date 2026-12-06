@@ -5,18 +5,20 @@
  *     │
  *     └─decline──▶ declined ──(1.8 s)──▶ alert at the next ranked hospital
  *
- * A pre-alert holds the bed for 15 minutes. If the desk doesn't answer within
- * 6 seconds (demo speed), it answers automatically based on free beds.
+ * A pre-alert holds the bed for 15 minutes. In demo mode a pretend desk
+ * answers after 6 seconds. In live mode a real desk answers from another
+ * screen (see incoming-alerts.js); if nobody does within 45 s we fall back.
  */
 import { BED_HOLD_MS, BED_TYPES } from '../../shared/constants.js';
 import { state, findHospital, notifyChange } from '../state.js';
 import { logActivity, logHold } from './activity-log.js';
 import { lowerTrust } from './hospitals.js';
 import { currentPatient, etaMinutes, rankForCurrentPatient } from './ranking-context.js';
-import { api } from './api.js';
+import { api, isOnline } from './api.js';
+import { playAccepted, playDeclined } from '../utils/beep.js';
 
 const AMBULANCE_UNIT = 'KA-53-G-1087';
-const AUTO_ANSWER_MS = 6000;
+const AUTO_ANSWER_MS = { demo: 6000, live: 45_000 };
 const REROUTE_DELAY_MS = 1800;
 const DRIVE_DURATION_MS = { normal: 30_000, demo: 9000 };
 
@@ -41,7 +43,13 @@ export function sendPreAlert(hospitalId, { autoAnswer = true, fast = false } = {
 
   logActivity(`Pre-alert · ${patient.label} patient → ${hospital.name} · ${AMBULANCE_UNIT}`, 'alert');
   logHold(`${AMBULANCE_UNIT} held ${BED_TYPES[patient.bed]} at ${hospital.name} · 15 min`);
-  api.createAlert({ hospitalId, patient: patient.key, unit: AMBULANCE_UNIT }).then((saved) => {
+  api.createAlert({
+    hospitalId,
+    patient: patient.key,
+    unit: AMBULANCE_UNIT,
+    pickup: state.areaKey,
+    etaMinutes: state.trip.etaMinutes,
+  }).then((saved) => {
     if (saved && state.trip?.hospitalId === hospitalId) state.trip.alertId = saved.id;
   });
 
@@ -51,17 +59,20 @@ export function sendPreAlert(hospitalId, { autoAnswer = true, fast = false } = {
       if (trip?.hospitalId === hospitalId && trip.status === 'alert') {
         answerPreAlert(findHospital(hospitalId).free[patient.bed] > 0, 'ICU bed taken by an internal transfer');
       }
-    }, AUTO_ANSWER_MS);
+    }, isOnline() ? AUTO_ANSWER_MS.live : AUTO_ANSWER_MS.demo);
   }
   notifyChange();
 }
 
-/** The hospital desk accepts or declines the current pre-alert. */
-export function answerPreAlert(accepted, reason = 'No bed after all') {
+/**
+ * The hospital desk accepts or declines the current pre-alert.
+ * `fromServer` is true when the answer came from a desk on another screen.
+ */
+export function answerPreAlert(accepted, reason = 'No bed after all', { fromServer = false } = {}) {
   const trip = state.trip;
   if (!trip || trip.status !== 'alert') return;
   const hospital = findHospital(trip.hospitalId);
-  if (trip.alertId) api.answerAlert(trip.alertId, accepted, accepted ? null : reason);
+  if (trip.alertId && !fromServer) api.answerAlert(trip.alertId, accepted, accepted ? null : reason);
 
   if (accepted) {
     hospital.free[trip.patient.bed] = Math.max(0, hospital.free[trip.patient.bed] - 1);
@@ -69,10 +80,13 @@ export function answerPreAlert(accepted, reason = 'No bed after all') {
     trip.status = 'enroute';
     api.updateBeds(hospital.id, hospital.free, hospital.source);
     logActivity(`Accepted · ${hospital.name} is expecting a ${trip.patient.label.toLowerCase()} patient`, 'alert');
+    playAccepted();
   } else {
     trip.status = 'declined';
     trip.declineReason = reason;
     logActivity(`Declined · ${hospital.name}: ${reason}`, 'flag');
+    state.lastDecline = { hospitalId: hospital.id, at: Date.now() }; // drives the map shockwave
+    playDeclined();
     setTimeout(rerouteToNextHospital, REROUTE_DELAY_MS);
   }
   notifyChange();

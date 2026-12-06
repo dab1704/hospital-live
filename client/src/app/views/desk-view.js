@@ -8,6 +8,7 @@ import { confirmCounts, stepBedCount, toggleDiverting } from '../services/hospit
 import { logActivity } from '../services/activity-log.js';
 import { answerPreAlert, minutesLeft } from '../services/trips.js';
 import { handleTelegramMessage } from '../services/telegram-bot.js';
+import { answerIncomingAlert, pendingAlertFor } from '../services/incoming-alerts.js';
 import { currentArea } from '../services/ranking-context.js';
 import { $, escapeHtml, onButtonClick } from '../utils/dom.js';
 import { animatedNumber } from '../utils/animate.js';
@@ -15,20 +16,31 @@ import { updatedAgoText } from '../utils/time.js';
 
 let renderedChatLength = 0;
 
-function preAlertPanel(hospital) {
-  const trip = state.trip;
-  if (trip?.hospitalId === hospital.id && trip.status === 'alert') {
-    return `<div class="alert" style="animation-delay:-${Date.now() % 1800}ms">
-      <b style="font-size:20px">${trip.patient.label} patient, ${Math.max(1, Math.round(trip.etaMinutes))} min out</b>
+/** The pre-alert card with patient details and Accept / Decline buttons. */
+function alertCard({ patient, etaMinutes, pickupName, unit, alertId = '' }) {
+  return `<div class="alert" style="animation-delay:-${Date.now() % 1800}ms">
+      <b style="font-size:20px">${patient.label} patient, ${Math.max(1, Math.round(etaMinutes))} min out</b>
       <dl class="k">
         <dt>Patient</dt><dd>Male, about 64</dd>
-        <dt>Findings</dt><dd>${trip.patient.findings}</dd>
+        <dt>Findings</dt><dd>${patient.findings}</dd>
         <dt>Vitals</dt><dd class="num">BP 172/96 · HR 104 · SpO₂ 94%</dd>
-        <dt>From</dt><dd>${currentArea().name} · ${trip.unit}</dd>
-        <dt>Needs</dt><dd>${BED_TYPES[trip.patient.bed]} bed (held 15 min)</dd>
+        <dt>From</dt><dd>${escapeHtml(pickupName)} · ${escapeHtml(unit)}</dd>
+        <dt>Needs</dt><dd>${BED_TYPES[patient.bed]} bed (held 15 min)</dd>
       </dl>
-      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="acc">Accept</button><button class="btn warn" id="dec">Decline, no bed</button></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" data-answer="accept" data-alert-id="${alertId}">Accept</button>
+        <button class="btn warn" data-answer="decline" data-alert-id="${alertId}">Decline, no bed</button>
+      </div>
     </div>`;
+}
+
+function preAlertPanel(hospital) {
+  const remote = pendingAlertFor(hospital.id); // from a crew on another screen
+  if (remote) return alertCard({ ...remote, alertId: remote.id });
+
+  const trip = state.trip; // from the crew screen in this same browser
+  if (trip?.hospitalId === hospital.id && trip.status === 'alert') {
+    return alertCard({ ...trip, pickupName: currentArea().name });
   }
   if (trip?.hospitalId === hospital.id && trip.status === 'enroute') {
     return `<div class="empty"><b>${trip.patient.label} patient on the way.</b> About ${minutesLeft(trip)} min out.</div>`;
@@ -93,9 +105,11 @@ export function initDeskView() {
     notifyChange();
   });
   onButtonClick($('#caps'), (button) => toggleDiverting(state.deskHospitalId, button.dataset.specialty));
-  $('#inbox').addEventListener('click', (event) => {
-    if (event.target.id === 'acc') answerPreAlert(true);
-    if (event.target.id === 'dec') answerPreAlert(false, 'No bed on arrival, declined by desk');
+  onButtonClick($('#inbox'), (button) => {
+    const accepted = button.dataset.answer === 'accept';
+    const reason = 'No bed on arrival, declined by desk';
+    if (button.dataset.alertId) answerIncomingAlert(button.dataset.alertId, accepted, reason);
+    else answerPreAlert(accepted, reason);
   });
   $('#tgf').addEventListener('submit', (event) => {
     event.preventDefault();

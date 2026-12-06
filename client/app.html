@@ -30,7 +30,8 @@
       <div class="tick" id="tick" aria-live="polite"></div>
       <div class="tright">
         <span class="clock num"><span class="live"></span><span id="clk"></span></span
-        ><button class="btn" id="demoBtn">Play 25-second demo</button>
+        ><button class="btn ghost" id="pairBtn" type="button" hidden>Pair a phone</button>
+        <button class="btn" id="demoBtn">Play 25-second demo</button>
       </div>
     </header>
     <main>
@@ -197,6 +198,14 @@
       <p id="demoTxt"></p>
       <button id="demoStop">Stop</button>
     </div>
+
+    <dialog class="pair" id="pairDialog" aria-labelledby="pairTitle">
+      <h2 id="pairTitle">Open the crew screen on your phone</h2>
+      <p class="why">Connect the phone to the same Wi-Fi as this laptop, then scan. Keep this laptop on <b>Hospital desk</b>: when you decline a pre-alert here, the phone re-routes instantly.</p>
+      <div class="qr" id="pairQr"></div>
+      <p class="num" id="pairUrl"></p>
+      <button class="btn" id="pairClose" type="button">Done</button>
+    </dialog>
 
     <script type="module" src="src/app/main.js"></script>
   </body>

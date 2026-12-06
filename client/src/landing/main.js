@@ -1,18 +1,25 @@
 /**
  * Landing page entry point.
  *
- *   scroll ─▶ progress (0..1) ─▶ story.js decides what's happening
- *                              ├▶ scene/ moves the 3D world
- *                              ├▶ sound-engine plays cues
- *                              └▶ status pill + route track update
+ *   108 call ─▶ patient picked ─▶ buildStory() ranks the real hospital list
+ *                                   │
+ *   scroll ─▶ progress (0..1) ──────┼▶ scene/ moves the 3D city and ambulance
+ *                                   ├▶ sound-engine plays cues
+ *                                   └▶ text slots, status pill and route track
  */
-import { STORY_HOSPITALS, STAGES, stageAt, statusText } from './story.js';
+import { PATIENT_TYPES } from '../shared/constants.js';
+import { STORY_STOPS, STAGES, buildStory, stageAt, statusText } from './story.js';
 import { SoundEngine } from './audio/sound-engine.js';
+import { createCallScreen } from './call-screen.js';
 
 const $ = (selector) => document.querySelector(selector);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const INTRO_SECONDS = 2.8;
 const BED_HOLD_SECONDS = 15 * 60;
+const startedAt = performance.now();
+const clock = () => Math.max(0, (performance.now() - startedAt) / 1000);
+
+let story = null; // set once the visitor picks a patient
+let scene = null; // stays null without WebGL
 
 /* ---------- scroll progress ---------- */
 let targetProgress = 0;
@@ -28,9 +35,6 @@ readScroll();
 
 /* ---------- sound ---------- */
 const sound = new SoundEngine();
-sound.unlockOnFirstGesture(() => {
-  $('#soundHint').textContent = 'Scroll to drive';
-});
 
 // Sound is on by default; this button turns it off and on again.
 const SPEAKER_WAVES = 'M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12';
@@ -47,11 +51,81 @@ $('#soundToggle').addEventListener('click', () => {
   $('#soundWaves').setAttribute('d', muted ? SPEAKER_CROSS : SPEAKER_WAVES);
 });
 
+/* ---------- the 108 call ---------- */
+const call = createCallScreen({
+  patients: PATIENT_TYPES,
+  onAnswered() {
+    sound.stopRinging();
+    sound.playConnected();
+  },
+  onPicked(patientKey) {
+    sound.stopRinging();
+    startStory(patientKey);
+  },
+});
+call.open({ ringing: true });
+sound.unlockOnFirstGesture(() => {
+  if (call.ringing) sound.startRinging();
+});
+
+$('#changePatient').addEventListener('click', () => {
+  scrollTo({ top: 0, behavior: 'instant' });
+  call.open({ ringing: false });
+});
+
+function startStory(patientKey) {
+  story = buildStory(patientKey);
+  fillSlots(story);
+  scrollTo({ top: 0, behavior: 'instant' });
+  readScroll();
+  progress = 0;
+  heldSince = null;
+  lastStage = null;
+  scene?.setStory(story, clock());
+  sound.playIntro();
+}
+
+/* ---------- text that depends on the patient ---------- */
+const withArticle = (word) => `${/^[AEIOU]/.test(word) ? 'an' : 'a'} ${word}`;
+const capitalise = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+function fillSlots(s) {
+  const bedWord = s.bed === 'ICU' ? 'ICU' : s.bed.toLowerCase();
+  const rankDetail = (entry) => `${s.specialty}, ${s.bed} ${entry.freeBeds} free, ${entry.minutes} min away`;
+  const values = {
+    patientLabel: s.patient.label,
+    pickup: s.pickupName,
+    canTake: s.canTake,
+    total: s.total,
+    bed: s.bed,
+    bedPhrase: `${withArticle(bedWord)} bed in a hospital equipped for ${s.specialty.toLowerCase()} care`,
+    staleName: s.stale.name,
+    staleFree: `${s.bed} ${s.stale.free} free`,
+    staleAge: s.stale.age,
+    firstRank: `1 ${s.first.name}`,
+    firstDetail: rankDetail(s.first),
+    secondRank: `2 ${s.second.name}`,
+    secondDetail: rankDetail(s.second),
+    skippedName: s.skipped.name,
+    skippedReason: `${capitalise(s.skipped.reason)}, skipped`,
+    firstName: s.first.name,
+    firstEta: s.first.minutes,
+    findings: s.patient.findings,
+    declineReason: s.declineReason,
+    secondName: s.second.name,
+    secondFree: s.second.freeBeds,
+  };
+  for (const element of document.querySelectorAll('[data-slot]')) {
+    const value = values[element.dataset.slot];
+    if (value !== undefined) element.textContent = value;
+  }
+}
+
 /* ---------- status pill and route track ---------- */
 const track = $('#track');
-const trackDots = STORY_HOSPITALS.map((hospital) => {
+const trackDots = STORY_STOPS.map((stop) => {
   const dot = document.createElement('i');
-  dot.style.left = `${hospital.progress * 100}%`;
+  dot.style.left = `${stop * 100}%`;
   track.appendChild(dot);
   return dot;
 });
@@ -70,11 +144,11 @@ function flashScreen() {
 }
 
 function updateStoryUi(p) {
-  $('#statusText').textContent = statusText(p);
+  $('#statusText').textContent = statusText(p, story);
   $('#trackFill').style.width = `${p * 100}%`;
   trackDots.forEach((dot, i) => {
-    dot.classList.toggle('on', p >= STORY_HOSPITALS[i].progress - 0.01);
-    dot.classList.toggle('bad', i === 0 || (i === 2 && p >= 0.6));
+    dot.classList.toggle('on', p >= STORY_STOPS[i] - 0.01);
+    dot.classList.toggle('bad', i < 2 || (i === 2 && p >= 0.6));
   });
 
   const stage = stageAt(p);
@@ -104,33 +178,30 @@ function hasWebGL() {
 }
 
 async function start() {
-  let scene = null;
   if (hasWebGL()) {
     try {
       const { createLandingScene } = await import('./scene/index.js');
       scene = createLandingScene($('#scene'), { reducedMotion });
+      if (story) scene.setStory(story, clock()); // the visitor was quicker than the download
     } catch (error) {
       console.warn('3D scene unavailable, showing the text version.', error);
     }
   }
   if (!scene) document.body.classList.add('nogl');
 
-  const startedAt = performance.now();
-  let lastFrame = startedAt;
-
-  function frame(now) {
-    const delta = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
-    lastFrame = now;
-    const time = Math.max(0, (now - startedAt) / 1000);
-    const intro = reducedMotion ? 1 : Math.min(1, time / INTRO_SECONDS);
+  let lastFrame = clock();
+  function frame() {
+    const time = clock();
+    const delta = Math.min(0.05, time - lastFrame);
+    lastFrame = time;
     progress += (targetProgress - progress) * (1 - Math.exp(-delta * 3.2));
 
-    const { speed } = scene
-      ? scene.render({ progress, intro, delta, time, holdCountdown: holdCountdown() })
-      : { speed: 0 };
-    sound.update({ speed, time, arrived: progress > 0.97 });
-    sound.heartbeat(heartbeatRate(progress));
-    updateStoryUi(progress);
+    const { speed } = scene ? scene.render({ progress, delta, time, holdCountdown: holdCountdown() }) : { speed: 0 };
+    if (story) {
+      sound.update({ speed, time, arrived: progress > 0.97 });
+      sound.heartbeat(heartbeatRate(progress));
+      updateStoryUi(progress);
+    }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

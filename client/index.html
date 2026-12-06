@@ -15,12 +15,44 @@
   <body>
     <canvas id="scene" aria-hidden="true"></canvas>
     <div id="flash"></div>
+
+    <!-- The opener: a 108 call. Answering it and picking the patient decides the whole story below. -->
+    <div class="call" id="call" role="dialog" aria-modal="true" aria-labelledby="callTitle">
+      <div class="phone" id="phone">
+        <div class="ringing" id="ringing">
+          <div class="caller-icon" aria-hidden="true"><span></span><span></span><span></span></div>
+          <p class="small">Incoming emergency call</p>
+          <h2 id="callTitle">108 Emergency</h2>
+          <p class="small">Caller near Majestic bus stand</p>
+          <div class="swipe" id="swipe">
+            <button class="knob" id="swipeKnob" type="button" aria-label="Answer the call">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"
+                  fill="currentColor"
+                />
+              </svg>
+            </button>
+            <span>Swipe to answer</span>
+          </div>
+        </div>
+        <div class="answered" id="answered" hidden>
+          <p class="small"><span class="live-dot"></span>Connected <b id="callClock">00:00</b></p>
+          <h2>What happened to the patient?</h2>
+          <div class="chips" id="patientChips"></div>
+        </div>
+      </div>
+      <button class="skip" id="skipCall" type="button">Skip, show a heart attack case</button>
+    </div>
     <header class="top">
       <a class="brand" href="#top"
         ><svg viewBox="0 0 28 28" aria-hidden="true">
           <rect width="28" height="28" rx="7" fill="#ef5d3f" />
           <path d="M11 6h6v5h5v6h-5v5h-6v-5H6v-6h5z" fill="#fff" /></svg
         >HospitalLive</a
+      >
+      <span class="proto" title="Hospital names are real. Bed counts, timestamps and trust scores are sample data."
+        >Prototype<span class="long">, sample data</span></span
       >
       <div class="tr">
         <button class="btn ghost" id="soundToggle" type="button" aria-pressed="true" data-sound-toggle>
@@ -43,13 +75,16 @@
             HospitalLive shows free ICU beds, ventilators and oxygen beds across the city, with the age of every number,
             and holds a bed for the crew while they drive.
           </p>
+          <p class="case reveal d2">
+            <b data-slot="patientLabel">Heart attack</b> at <span data-slot="pickup">Majestic</span>:
+            <span data-slot="canTake">5</span> of <span data-slot="total">13</span> hospitals can take this patient
+            right now. The line shows the best one.
+          </p>
           <div class="row reveal d3">
             <a class="btn red big" href="app.html">Open HospitalLive</a>
           </div>
         </div>
-        <div class="hint reveal d3">
-          <span id="soundHint">Tap anywhere for the siren, then scroll to drive</span><i></i>
-        </div>
+        <div class="hint reveal d3"><span id="soundHint">Scroll to drive</span><i></i></div>
       </section>
 
       <section class="ch" data-p="1">
@@ -57,12 +92,16 @@
           <div class="tag"><span class="pill st">The problem</span></div>
           <h2>Today the crew phones around while the patient waits.</h2>
           <p>
-            A cardiac patient needs an ICU bed with a ventilator. The paramedic calls one hospital after another, often
-            reaching a desk that last updated its numbers hours ago.
+            The patient needs <span data-slot="bedPhrase">an ICU bed</span>. The paramedic calls one hospital after
+            another, often reaching a desk that last updated its numbers hours ago.
           </p>
           <ul class="facts">
             <li>
-              <b>KC General</b><span>ICU 0, last updated 2 h 20 m ago <span class="pill st">Stale</span></span>
+              <b data-slot="staleName">KC General</b
+              ><span
+                ><span data-slot="staleFree">ICU 0</span>, last updated <span data-slot="staleAge">2 h</span> ago
+                <span class="pill st">Stale</span></span
+              >
             </li>
           </ul>
         </div>
@@ -73,13 +112,13 @@
           <div class="tag"><span class="pill ok">Smart ranking</span></div>
           <h2>Every hospital ranked by what this patient needs.</h2>
           <p>
-            The crew picks the case. HospitalLive ranks hospitals by the right specialty, free ICU and ventilator, drive
-            time, and how fresh the data is. Old numbers drop down the list.
+            The crew picks the case. HospitalLive ranks hospitals by the right specialty, free beds, drive time, and how
+            fresh the data is. Old numbers drop down the list.
           </p>
           <ul class="facts">
-            <li><b>1 Fortis</b><span>Cardiac, ICU 2, ventilator 1, 26 min old</span></li>
-            <li><b>2 St. John's</b><span>Cardiac, ICU 2, ventilator 1, 3 min old</span></li>
-            <li><b>Bowring</b><span>No cardiac unit, skipped</span></li>
+            <li><b data-slot="firstRank">1 Fortis</b><span data-slot="firstDetail"></span></li>
+            <li><b data-slot="secondRank">2 St. John's</b><span data-slot="secondDetail"></span></li>
+            <li><b data-slot="skippedName">Bowring</b><span data-slot="skippedReason">Skipped</span></li>
           </ul>
         </div>
       </section>
@@ -89,9 +128,13 @@
           <div class="tag"><span class="pill ok">Pre-alert</span></div>
           <h2>One tap sends a pre-alert and asks for a 15-minute bed hold.</h2>
           <p>
-            The hospital desk sees the patient's case and ETA before the ambulance arrives, and can accept or decline
-            with one button.
+            The desk at <span data-slot="firstName">Fortis</span> sees the case before the ambulance arrives, and can
+            accept or decline with one button.
           </p>
+          <div class="alert-card">
+            <b><span data-slot="patientLabel">Heart attack</span>, ETA <span data-slot="firstEta">9</span> min</b>
+            <span data-slot="findings">Chest pain 40 min, sweating</span>
+          </div>
         </div>
       </section>
 
@@ -100,8 +143,9 @@
           <div class="tag"><span class="pill st">Declined</span></div>
           <h2>Declined? The route changes in seconds.</h2>
           <p>
-            Fortis's cath lab is busy and the desk declines. HospitalLive re-routes to the next ranked hospital and
-            sends a new pre-alert automatically. Nobody has to dial again.
+            <span data-slot="firstName">Fortis</span>: <span data-slot="declineReason">cath lab busy</span>, so the desk
+            declines. HospitalLive re-routes to <span data-slot="secondName">St. John's</span> and sends a new pre-alert
+            automatically. Nobody has to dial again.
           </p>
         </div>
       </section>
@@ -115,10 +159,13 @@
             answers a bot.
           </p>
           <div class="tg">
-            <div class="who">HospitalLive bot, St. John's desk</div>
-            <div class="bub">ICU free beds still 2? Last update 31 min ago.</div>
-            <div class="bub me">1</div>
-            <div class="bub">Saved. 1 ICU bed is held for ambulance KA-01-G-1080.</div>
+            <div class="who">HospitalLive bot, <span data-slot="secondName">St. John's</span> desk</div>
+            <div class="bub">
+              <span data-slot="bed">ICU</span> free beds still <span data-slot="secondFree">2</span>? Last update 31 min
+              ago.
+            </div>
+            <div class="bub me" data-slot="secondFree">2</div>
+            <div class="bub">Saved. 1 <span data-slot="bed">ICU</span> bed is held for ambulance KA-01-G-1080.</div>
           </div>
         </div>
       </section>
@@ -144,14 +191,18 @@
           <path d="M3 17V8h11v9M14 11h4l3 3v3h-7" />
           <circle cx="7" cy="17.5" r="1.8" />
           <circle cx="17" cy="17.5" r="1.8" /></svg
-        ><span id="statusText">Cardiac patient, ICU and ventilator needed</span>
+        ><span id="statusText">Waiting for a 108 call</span>
+        <button class="change" id="changePatient" type="button">Change patient</button>
       </div>
       <div class="track" id="track"><b id="trackFill"></b></div>
     </div>
 
     <footer class="foot">
       <span>HospitalLive, BCS506 mini project, BMSIT&amp;M CSE, 2026-27</span>
-      <span>Hospital names are real; bed numbers are sample data.</span>
+      <span
+        >Prototype. Hospital names are real; bed counts, timestamps and trust scores are sample data, not a live
+        hospital feed.</span
+      >
     </footer>
 
     <script type="module" src="src/landing/main.js"></script>

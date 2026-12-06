@@ -1106,3 +1106,75 @@ td.zero {
   color: inherit;
   text-decoration: none;
 }
+
+/* Declined shockwave on the map (live two-screen demo) */
+.shock {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: shock 1.4s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+@keyframes shock {
+  from {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  to {
+    transform: scale(9);
+    opacity: 0;
+  }
+}
+.mapwrap.jolt {
+  animation: jolt 0.45s ease-out;
+}
+@keyframes jolt {
+  20% {
+    transform: translateX(-6px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shock,
+  .mapwrap.jolt {
+    animation: none;
+  }
+}
+
+/* Pair-a-phone dialog */
+.pair {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 24px;
+  max-width: min(420px, calc(100vw - 32px));
+  background: var(--panel);
+  color: var(--ink);
+}
+.pair::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+.pair .qr {
+  display: grid;
+  place-items: center;
+  padding: 14px;
+  background: #fff;
+  border-radius: 12px;
+  margin: 14px 0;
+  min-height: 248px;
+}
+.pair #pairUrl {
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+@media (max-width: 700px) {
+  #pairBtn {
+    display: none;
+  }
+}

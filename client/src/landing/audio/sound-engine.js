@@ -156,7 +156,6 @@ export class SoundEngine {
           if (this.ctx.state !== 'running' || this.running) return;
           this.running = true;
           events.forEach((name) => removeEventListener(name, tryStart, true));
-          this.playIntro();
           onStarted?.();
         };
         resumed?.then?.(check);
@@ -319,6 +318,33 @@ export class SoundEngine {
   }
 
   /* ---------- story cues ---------- */
+
+  /** Phone ringtone for the 108 call screen: two-tone bursts until stopRinging(). */
+  startRinging() {
+    if (this.ringTimer) return;
+    const ring = () => {
+      if (!this.running) return;
+      for (let burst = 0; burst < 2; burst++) {
+        for (let i = 0; i < 8; i++) {
+          const delay = burst * 0.55 + i * 0.05;
+          this.tone(i % 2 ? 1180 : 940, 0.045, { wave: 'square', volume: 0.05, delay, dry: true });
+        }
+      }
+    };
+    ring();
+    this.ringTimer = setInterval(ring, 2200);
+  }
+
+  stopRinging() {
+    clearInterval(this.ringTimer);
+    this.ringTimer = null;
+  }
+
+  /** Short "line connected" blip after answering. */
+  playConnected() {
+    this.tone(880, 0.08, { volume: 0.12, dry: true });
+    this.tone(1320, 0.12, { volume: 0.12, delay: 0.1, dry: true });
+  }
 
   playIntro() {
     this.whoosh();

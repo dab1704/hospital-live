@@ -112,7 +112,14 @@ function drawHospitals(project, width, ranking) {
 
       let svg = `<g class="hg" data-id="${hospital.id}" opacity="${stale && !selected ? 0.6 : 1}">
       <title>${escapeHtml(hospital.name)}: ${free} ${BED_TYPES[patient.bed]} free, updated ${updatedAgoText(hospital)}</title>`;
-      if (pingAge < 1600)
+      const shockAge = state.lastDecline?.hospitalId === hospital.id ? Date.now() - state.lastDecline.at : Infinity;
+    if (shockAge < 2400) {
+      // the "declined" shockwave: three red rings bursting out of the hospital
+      for (const offset of [0, 250, 500]) {
+        svg += `<circle class="shock" style="animation-delay:-${shockAge - offset}ms" cx="${x}" cy="${y}" r="16" fill="none" stroke="var(--brick)" stroke-width="3"/>`;
+      }
+    }
+    if (pingAge < 1600)
         svg += `<circle class="ping" style="animation-delay:-${pingAge}ms" cx="${x}" cy="${y}" r="17" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
       if (trip?.hospitalId === hospital.id && trip.status === 'alert')
         svg += `<circle class="ring" style="animation-delay:-${Date.now() % 1400}ms" cx="${x}" cy="${y}" r="18" fill="var(--brick)" opacity=".55"/>`;

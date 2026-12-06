@@ -12,15 +12,31 @@ export async function listAlerts(req, res) {
   res.json(await alertRepository.findRecent());
 }
 
-/** POST /api/alerts  body: { hospitalId, patient: 'stroke', unit: 'KA-53-G-1087' } */
+/**
+ * POST /api/alerts
+ * body: { hospitalId, patient: 'stroke', unit: 'KA-53-G-1087', pickup?: 'wf', etaMinutes?: 12, clientId?: 'abc' }
+ * clientId lets the sending screen ignore its own broadcast.
+ */
 export async function createAlert(req, res) {
-  const { hospitalId, patient, unit } = req.body;
+  const { hospitalId, patient, unit, pickup = null, etaMinutes = null, clientId = null } = req.body;
   const hospital = await hospitalRepository.findById(hospitalId);
   if (!hospital) throw new HttpError(400, 'hospitalId does not match a hospital');
   if (!findPatientType(patient)) throw new HttpError(400, 'Unknown patient type');
   if (!unit || typeof unit !== 'string') throw new HttpError(400, 'unit (ambulance number) is required');
 
-  const alert = await alertRepository.create({ hospitalId, patient, unit, holdUntil: Date.now() + BED_HOLD_MS });
+  if (etaMinutes !== null && !(Number.isFinite(etaMinutes) && etaMinutes >= 0)) {
+    throw new HttpError(400, 'etaMinutes must be a positive number');
+  }
+
+  const alert = await alertRepository.create({
+    hospitalId,
+    patient,
+    unit,
+    pickup,
+    etaMinutes,
+    clientId,
+    holdUntil: Date.now() + BED_HOLD_MS,
+  });
   broadcast('alert:created', alert);
   res.status(201).json(alert);
 }

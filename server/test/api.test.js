@@ -50,3 +50,9 @@ test('pre-alert can be created and answered once', async () => {
   const again = await call('PATCH', `/alerts/${created.body.id}`, { accepted: true });
   assert.equal(again.status, 409);
 });
+
+test('GET /info lists Wi-Fi addresses for pairing a phone', async () => {
+  const { status, body } = await call('GET', '/info');
+  assert.equal(status, 200);
+  assert.ok(Array.isArray(body.lanUrls));
+});

@@ -20,6 +20,8 @@ export const state = {
   holdsAudit: [], // newest first: { time, text, kind }
   telegramChat: [], // { fromMe, html }
   trip: null, // see services/trips.js
+  incomingAlerts: [], // pre-alerts from crews on other screens (live mode)
+  lastDecline: null, // { hospitalId, at } for the map shockwave
 
   // runtime
   simulationRunning: true,
@@ -63,5 +65,7 @@ export function resetState() {
     },
   ];
   state.trip = null;
+  state.incomingAlerts = [];
+  state.lastDecline = null;
   state.selectedHospitalId = null;
 }

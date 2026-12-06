@@ -1,8 +1,7 @@
 /**
- * The four story hospitals: a white tower with a red band and cross, a low
- * wing, a glowing rooftop cross, a pulsing ring on the ground, and a sign
- * that floats above showing live bed status. They rise out of the ground
- * as the ambulance approaches.
+ * Hospitals in the 3D city: a white tower with a red band and cross, a low
+ * wing, a glowing rooftop cross, a pulsing ring on the ground, a sign that
+ * floats above with live bed status, and a pillar of light for free beds.
  */
 import * as THREE from '../vendor/three.js';
 
@@ -113,14 +112,18 @@ export function drawSign({ canvas, texture }, name, sign) {
 }
 
 /**
- * Place one hospital beside the road, facing it.
- * @param position  a point on the road
- * @param sideways  unit vector pointing away from the road
+ * Build one hospital site: the building, a rooftop cross, a pulsing ground
+ * ring, a floating sign, and a tall "bed pillar" of light whose height shows
+ * how many beds are free. Which real hospital it represents is set later
+ * (the story decides), so the same sites are reused for every patient.
+ *
+ * @param position  where the building stands
+ * @param facing    a point it turns its front towards (the road)
  */
-export function createHospital(scene, { name, height }, position, sideways, windows) {
+export function createHospitalSite(scene, { height, position, facing, windows }) {
   const root = new THREE.Group();
-  root.position.set(position.x + sideways.x * 30, 0, position.z + sideways.z * 30);
-  root.lookAt(position.x, 0, position.z);
+  root.position.set(position.x, 0, position.z);
+  root.lookAt(facing.x, 0, facing.z);
 
   const body = buildBuilding(height, windows);
   root.add(body);
@@ -150,39 +153,88 @@ export function createHospital(scene, { name, height }, position, sideways, wind
   ring.position.y = 0.1;
   root.add(ring);
 
+  // the bed pillar: an open glowing tube, 1 unit tall, scaled to its height every frame
+  const pillarMaterial = new THREE.MeshBasicMaterial({
+    color: COLORS.ice,
+    transparent: true,
+    opacity: 0.5,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const pillar = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.2, 2.2, 1, 24, 1, true).translate(0, 0.5, 0),
+    pillarMaterial,
+  );
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(2.2, 24).rotateX(-Math.PI / 2), pillarMaterial);
+  root.add(pillar, cap);
+
   const sign = createSign(height);
   root.add(sign.sprite);
   scene.add(root);
 
-  return { name, height, root, body, roofCross, roofMaterial, halo, ring, sign, rise: 0, signKey: '' };
+  return {
+    height,
+    root,
+    roofCross,
+    roofMaterial,
+    halo,
+    ring,
+    sign,
+    pillar,
+    cap,
+    pillarMaterial,
+    pillarHeight: height,
+    flash: 0, // 0..1, set to 1 when this hospital's beds change
+    name: '',
+    signKey: '',
+  };
 }
 
-const easeOutBack = (t) => (t <= 0 ? 0 : 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2);
+/** Give a site its hospital name (forces its sign to redraw). */
+export function nameSite(site, name) {
+  site.name = name;
+  site.signKey = '';
+}
 
 /**
- * Per-frame animation. `approach` is 0..1: how close the ambulance is.
+ * Per-frame animation.
+ * @param frame.sign          what the floating sign says, or null for no sign
+ * @param frame.signOpacity   0..1
+ * @param frame.pillarTarget  height the bed pillar should grow or shrink to
+ * @param frame.pillarBad     true paints the pillar brick red (can't take the patient)
+ * @param frame.pillarGlow    0..1 overall pillar brightness (bright from above, faint in the street)
  */
-export function animateHospital(hospital, { approach, time, index, delta, sign }) {
-  hospital.rise += (approach - hospital.rise) * (1 - Math.exp(-delta * 5));
-  const r = hospital.rise;
-  hospital.body.scale.set(1, Math.max(0.001, easeOutBack(r)), 1);
-  hospital.sign.sprite.material.opacity = Math.max(0, (r - 0.6) / 0.4);
-
-  const key = sign.status + sign.detail;
-  if (key !== hospital.signKey) {
-    hospital.signKey = key;
-    drawSign(hospital.sign, hospital.name, sign);
-    hospital.roofMaterial.color.setHex(sign.held ? COLORS.ice : COLORS.brick);
-    hospital.ring.material.color.setHex(sign.bad ? COLORS.brick : COLORS.ice);
+export function animateSite(site, { time, index, delta, sign, signOpacity, pillarTarget, pillarBad, pillarGlow }) {
+  if (sign) {
+    const key = sign.status + sign.detail;
+    if (key !== site.signKey) {
+      site.signKey = key;
+      drawSign(site.sign, site.name, sign);
+      site.roofMaterial.color.setHex(sign.held ? COLORS.ice : COLORS.brick);
+      site.ring.material.color.setHex(sign.bad ? COLORS.brick : COLORS.ice);
+    }
   }
+  site.sign.sprite.material.opacity = sign ? signOpacity : 0;
 
   const pulse = 0.5 + 0.5 * Math.sin(time * 4 + index);
-  hospital.halo.material.opacity = 0.15 + 0.3 * pulse * r;
-  hospital.roofCross.scale.setScalar(1 + 0.08 * pulse);
+  site.halo.material.opacity = 0.15 + 0.3 * pulse;
+  site.roofCross.scale.setScalar(1 + 0.08 * pulse);
   const ringPhase = (time * 0.6 + index * 0.3) % 1;
-  hospital.ring.scale.setScalar(6 + ringPhase * 22);
-  hospital.ring.material.opacity = (1 - ringPhase) * 0.7 * r;
+  site.ring.scale.setScalar(6 + ringPhase * 22 + site.flash * 10);
+  site.ring.material.opacity = (1 - ringPhase) * 0.7;
+
+  // bed pillar: ease toward its target height, flare when it changes
+  site.pillarHeight += (pillarTarget - site.pillarHeight) * (1 - Math.exp(-delta * 4));
+  site.flash = Math.max(0, site.flash - delta * 1.2);
+  // fatter from the sky so the pillars read as a bar chart over the city
+  const thickness = 1 + Math.max(0, (pillarGlow - 0.35) / 0.65) * 1.6;
+  site.pillar.scale.set(thickness, site.pillarHeight, thickness);
+  site.cap.scale.set(thickness, 1, thickness);
+  site.cap.position.y = site.pillarHeight;
+  site.pillarMaterial.color.setHex(pillarBad ? COLORS.brick : COLORS.ice);
+  site.pillarMaterial.opacity = pillarGlow * (0.34 + 0.14 * pulse + site.flash * 0.6);
 }
 
 /** Force every sign to redraw (used once web fonts finish loading). */
-export const redrawSigns = (hospitals) => hospitals.forEach((h) => (h.signKey = ''));
+export const redrawSigns = (sites) => sites.forEach((site) => (site.signKey = ''));

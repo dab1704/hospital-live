@@ -89,6 +89,19 @@ function renderTripCard() {
     <div class="steps">${steps}</div><div class="big">${headline}</div><div>${detail}</div><div class="row">${actions}</div></div>`;
 }
 
+/** Shake the map once when a hospital declines. */
+let lastJolt = null;
+function joltMapOnDecline() {
+  const decline = state.lastDecline;
+  if (!decline || decline === lastJolt || Date.now() - decline.at > 1000) return;
+  lastJolt = decline;
+  const wrap = $('.mapwrap');
+  wrap.classList.toggle('jolt', false);
+  void wrap.offsetWidth; // restart the CSS animation
+  wrap.classList.toggle('jolt', true);
+  if (innerWidth < 700) wrap.scrollIntoView({ behavior: 'smooth', block: 'center' }); // phones: show the shockwave
+}
+
 export function renderCrewView() {
   $('#pts').innerHTML = PATIENT_TYPES.map(
     (type) =>
@@ -119,6 +132,7 @@ export function renderCrewView() {
 
   renderTripCard();
   renderMap();
+  joltMapOnDecline();
 
   $('#mapinfo').innerHTML =
     [

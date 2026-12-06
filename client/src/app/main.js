@@ -9,6 +9,8 @@ import { applyRemoteUpdate } from './services/hospitals.js';
 import { advanceTrip } from './services/trips.js';
 import { startAdmitDischargeSimulator } from './services/admit-discharge-simulator.js';
 import { startDemo, stopDemo } from './services/demo.js';
+import { receiveAlert, handleAlertAnswered } from './services/incoming-alerts.js';
+import { initPairPhone } from './views/pair-phone.js';
 import { initCrewView, renderCrewView, refreshTripCard, updateTripEta, focusHospital } from './views/crew-view.js';
 import { initMap, placeAmbulance, renderMap } from './views/map-view.js';
 import { initDeskView, renderDeskView } from './views/desk-view.js';
@@ -92,11 +94,16 @@ async function start() {
   updateClock();
 
   // Live mode if the Node server is running, demo mode otherwise.
-  const serverHospitals = await connect({ onHospitalUpdated: applyRemoteUpdate });
+  const serverHospitals = await connect({
+    onHospitalUpdated: applyRemoteUpdate,
+    onAlertCreated: receiveAlert,
+    onAlertAnswered: handleAlertAnswered,
+  });
   if (serverHospitals) {
     mode = 'Live';
     state.hospitals = serverHospitals;
     renderAll();
+    initPairPhone();
   } else {
     startAdmitDischargeSimulator();
   }
