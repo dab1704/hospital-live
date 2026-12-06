@@ -5,29 +5,43 @@
  *     │
  *     └─decline──▶ declined ──(1.8 s)──▶ alert at the next ranked hospital
  *
- * A pre-alert holds the bed for 15 minutes. In demo mode a pretend desk
- * answers after 6 seconds. In live mode a real desk answers from another
- * screen (see incoming-alerts.js); if nobody does within 45 s we fall back.
+ * A pre-alert holds the bed for 15 minutes: the bed leaves the free count as
+ * soon as the alert is sent, so no other ambulance is sent to it. A decline
+ * or a cancel gives it back; "arrived" means the patient now has it.
+ *
+ * In demo mode a pretend desk answers after 6 seconds. In live mode the
+ * server does the holding (server/src/controllers/alerts.controller.js), a
+ * real desk answers from another screen (incoming-alerts.js), and if nobody
+ * answers within 45 s the crew cancels and tries the next hospital.
  */
 import { BED_HOLD_MS, BED_TYPES } from '../../shared/constants.js';
 import { state, findHospital, notifyChange } from '../state.js';
 import { logActivity, logHold } from './activity-log.js';
 import { lowerTrust } from './hospitals.js';
 import { currentPatient, etaMinutes, rankForCurrentPatient } from './ranking-context.js';
-import { api, isOnline } from './api.js';
+import { api, currentUser, isOnline } from './api.js';
 import { playAccepted, playDeclined } from '../utils/beep.js';
 
-const AMBULANCE_UNIT = 'KA-53-G-1087';
+const DEMO_UNIT = 'KA-53-G-1087';
 const AUTO_ANSWER_MS = { demo: 6000, live: 45_000 };
 const REROUTE_DELAY_MS = 1800;
 const DRIVE_DURATION_MS = { normal: 30_000, demo: 9000 };
 
-export function sendPreAlert(hospitalId, { autoAnswer = true, fast = false } = {}) {
+/** In live mode the ambulance number comes from the crew's login. */
+const ourUnit = () => (currentUser()?.role === 'crew' ? currentUser().unit : DEMO_UNIT);
+
+/** Take or give back one bed on this screen (the server does the same in live mode). */
+function changeFreeBeds(hospital, bed, delta) {
+  hospital.free[bed] = Math.min(hospital.total[bed], Math.max(0, hospital.free[bed] + delta));
+}
+
+export async function sendPreAlert(hospitalId, { autoAnswer = true, fast = false } = {}) {
   const hospital = findHospital(hospitalId);
   const patient = currentPatient();
   const previouslyTried = state.trip?.triedHospitalIds ?? [];
+  const unit = ourUnit();
 
-  state.trip = {
+  const trip = {
     hospitalId,
     status: 'alert',
     patient,
@@ -35,60 +49,88 @@ export function sendPreAlert(hospitalId, { autoAnswer = true, fast = false } = {
     holdUntil: Date.now() + BED_HOLD_MS,
     etaMinutes: etaMinutes(hospital),
     progress: 0,
-    unit: AMBULANCE_UNIT,
+    unit,
     fast,
+    gotBed: hospital.free[patient.bed] > 0, // demo mode: a hospital with no free bed will decline
   };
+  state.trip = trip;
   state.selectedHospitalId = hospitalId;
   state.deskHospitalId = hospitalId;
+  if (trip.gotBed) changeFreeBeds(hospital, patient.bed, -1);
+  logActivity(`Pre-alert · ${patient.label} patient → ${hospital.name} · ${unit}`, 'alert');
+  logHold(`${unit} held ${BED_TYPES[patient.bed]} at ${hospital.name} · 15 min`);
+  notifyChange();
 
-  logActivity(`Pre-alert · ${patient.label} patient → ${hospital.name} · ${AMBULANCE_UNIT}`, 'alert');
-  logHold(`${AMBULANCE_UNIT} held ${BED_TYPES[patient.bed]} at ${hospital.name} · 15 min`);
-  api.createAlert({
+  const saved = await api.createAlert({
     hospitalId,
     patient: patient.key,
-    unit: AMBULANCE_UNIT,
     pickup: state.areaKey,
-    etaMinutes: state.trip.etaMinutes,
-  }).then((saved) => {
-    if (saved && state.trip?.hospitalId === hospitalId) state.trip.alertId = saved.id;
+    etaMinutes: trip.etaMinutes,
   });
+  if (state.trip !== trip) return; // the crew already moved on
+  if (saved?.data) trip.alertId = saved.data.id;
+  if (saved?.status === 409) {
+    // another ambulance took the last bed a moment before us: the server has the true count
+    return declineTrip(saved.error, { releaseBed: false });
+  }
+  if (saved?.error) {
+    // not logged in as a crew: undo, the login dialog is already open
+    if (trip.gotBed) changeFreeBeds(hospital, patient.bed, +1);
+    state.trip = null;
+    return notifyChange();
+  }
 
   if (autoAnswer) {
-    setTimeout(() => {
-      const trip = state.trip;
-      if (trip?.hospitalId === hospitalId && trip.status === 'alert') {
-        answerPreAlert(findHospital(hospitalId).free[patient.bed] > 0, 'ICU bed taken by an internal transfer');
-      }
-    }, isOnline() ? AUTO_ANSWER_MS.live : AUTO_ANSWER_MS.demo);
+    setTimeout(
+      () => {
+        if (state.trip !== trip || trip.status !== 'alert') return;
+        if (isOnline()) {
+          api.closeAlert(trip.alertId, 'cancel');
+          declineTrip('No answer from the desk in 45 s');
+        } else {
+          answerPreAlert(trip.gotBed, 'ICU bed taken by an internal transfer');
+        }
+      },
+      isOnline() ? AUTO_ANSWER_MS.live : AUTO_ANSWER_MS.demo,
+    );
   }
-  notifyChange();
 }
 
 /**
  * The hospital desk accepts or declines the current pre-alert.
  * `fromServer` is true when the answer came from a desk on another screen.
  */
-export function answerPreAlert(accepted, reason = 'No bed after all', { fromServer = false } = {}) {
+export async function answerPreAlert(accepted, reason = 'No bed after all', { fromServer = false } = {}) {
   const trip = state.trip;
   if (!trip || trip.status !== 'alert') return;
-  const hospital = findHospital(trip.hospitalId);
-  if (trip.alertId && !fromServer) api.answerAlert(trip.alertId, accepted, accepted ? null : reason);
+  if (trip.alertId && !fromServer) {
+    const result = await api.answerAlert(trip.alertId, accepted, accepted ? null : reason);
+    if (result?.error) return; // e.g. this screen isn't logged in as that hospital's desk
+  }
+  if (state.trip !== trip || trip.status !== 'alert') return;
 
   if (accepted) {
-    hospital.free[trip.patient.bed] = Math.max(0, hospital.free[trip.patient.bed] - 1);
-    hospital.updatedAt = Date.now();
+    const hospital = findHospital(trip.hospitalId);
     trip.status = 'enroute';
-    api.updateBeds(hospital.id, hospital.free, hospital.source);
     logActivity(`Accepted · ${hospital.name} is expecting a ${trip.patient.label.toLowerCase()} patient`, 'alert');
     playAccepted();
+    notifyChange();
   } else {
-    trip.status = 'declined';
-    trip.declineReason = reason;
-    logActivity(`Declined · ${hospital.name}: ${reason}`, 'flag');
-    state.lastDecline = { hospitalId: hospital.id, at: Date.now() }; // drives the map shockwave
-    playDeclined();
-    setTimeout(rerouteToNextHospital, REROUTE_DELAY_MS);
+    declineTrip(reason);
   }
+}
+
+/** This hospital can't take the patient: show it on the map, then try the next one. */
+function declineTrip(reason, { releaseBed = true } = {}) {
+  const trip = state.trip;
+  const hospital = findHospital(trip.hospitalId);
+  if (releaseBed && trip.gotBed) changeFreeBeds(hospital, trip.patient.bed, +1);
+  trip.status = 'declined';
+  trip.declineReason = reason;
+  logActivity(`Declined · ${hospital.name}: ${reason}`, 'flag');
+  state.lastDecline = { hospitalId: hospital.id, at: Date.now() }; // drives the map shockwave
+  playDeclined();
+  setTimeout(rerouteToNextHospital, REROUTE_DELAY_MS);
   notifyChange();
 }
 
@@ -109,12 +151,19 @@ export function rerouteToNextHospital() {
 export function reportBedMissing() {
   const trip = state.trip;
   if (!trip) return;
+  if (trip.alertId) api.closeAlert(trip.alertId, 'bed-missing');
   lowerTrust(trip.hospitalId);
-  trip.status = 'alert';
-  answerPreAlert(false, 'Crew reported no bed on arrival');
+  declineTrip('Crew reported no bed on arrival', { releaseBed: false }); // the bed never existed
 }
 
+/** "Cancel alert" or "New call". A cancelled hold gives the bed back. */
 export function endTrip() {
+  const trip = state.trip;
+  if (trip && ['alert', 'enroute'].includes(trip.status)) {
+    if (trip.alertId) api.closeAlert(trip.alertId, 'cancel');
+    if (trip.gotBed) changeFreeBeds(findHospital(trip.hospitalId), trip.patient.bed, +1);
+    logHold(`${trip.unit} cancelled its hold at ${findHospital(trip.hospitalId).name}`);
+  }
   state.trip = null;
   notifyChange();
 }
@@ -129,6 +178,7 @@ export function advanceTrip(elapsedMs) {
 
   const hospital = findHospital(trip.hospitalId);
   trip.status = 'arrived';
+  if (trip.alertId) api.closeAlert(trip.alertId, 'arrived');
   logActivity(`Arrived · handover at ${hospital.name}`, 'alert');
   logHold(`${trip.unit} hold at ${hospital.name} · used, patient admitted`);
   notifyChange();

@@ -32,20 +32,21 @@ export function receiveAlert(alert) {
 
 export const pendingAlertFor = (hospitalId) => state.incomingAlerts.find((alert) => alert.hospitalId === hospitalId);
 
-/** This desk answers an incoming alert. */
-export function answerIncomingAlert(alertId, accepted, reason) {
+/**
+ * This desk answers an incoming alert. The server moves the held bed
+ * (kept on accept, given back on decline) and broadcasts the new counts.
+ */
+export async function answerIncomingAlert(alertId, accepted, reason) {
   const alert = state.incomingAlerts.find((item) => item.id === alertId);
   if (!alert) return;
+  const result = await api.answerAlert(alertId, accepted, accepted ? null : reason);
+  if (result?.error && result.status !== 409) return; // not this hospital's desk: the login dialog is open
   state.incomingAlerts = state.incomingAlerts.filter((item) => item.id !== alertId);
   const hospital = findHospital(alert.hospitalId);
-  if (accepted) {
-    hospital.free[alert.patient.bed] = Math.max(0, hospital.free[alert.patient.bed] - 1);
-    api.updateBeds(hospital.id, hospital.free, hospital.source);
+  if (result?.status === 409) logActivity(`Too late · ${result.error}`, 'flag');
+  else if (accepted)
     logActivity(`Accepted · ${hospital.name} holds ${BED_TYPES[alert.patient.bed]} for ${alert.unit}`, 'alert');
-  } else {
-    logActivity(`Declined · ${hospital.name}: ${reason}`, 'flag');
-  }
-  api.answerAlert(alertId, accepted, accepted ? null : reason);
+  else logActivity(`Declined · ${hospital.name}: ${reason}`, 'flag');
   notifyChange();
 }
 

@@ -2,13 +2,19 @@
  * The 25-second guided demo: a scripted run of a stroke call that gets
  * declined once and re-routed. Each step runs at a time offset and shows
  * a caption in the banner at the bottom of the screen.
+ *
+ * In live mode the demo is a rehearsal: it runs on sample data in this
+ * browser only and sends nothing to the server, then `onEnd` reloads the
+ * real counts.
  */
 import { state, notifyChange, resetState } from '../state.js';
 import { rankForCurrentPatient } from './ranking-context.js';
 import { answerPreAlert, sendPreAlert } from './trips.js';
+import { setRehearsal } from './api.js';
 import { $ } from '../utils/dom.js';
 
 let timers = [];
+let endDemo = () => {};
 
 function demoSteps(goToView) {
   return [
@@ -59,6 +65,7 @@ export function stopDemo() {
   timers = [];
   state.simulationRunning = true;
   hideBanner();
+  endDemo();
 }
 
 function restartProgressBar() {
@@ -73,8 +80,14 @@ function restartProgressBar() {
   );
 }
 
-export function startDemo(goToView) {
+export function startDemo(goToView, { onEnd = () => {} } = {}) {
   stopDemo();
+  setRehearsal(true);
+  endDemo = () => {
+    endDemo = () => {};
+    setRehearsal(false);
+    onEnd();
+  };
   $('#demo').classList.add('on');
   restartProgressBar();
   const steps = demoSteps(goToView);
@@ -87,5 +100,5 @@ export function startDemo(goToView) {
       }, delay),
     );
   });
-  timers.push(setTimeout(hideBanner, 33_000));
+  timers.push(setTimeout(stopDemo, 33_000));
 }

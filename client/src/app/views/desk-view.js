@@ -13,6 +13,7 @@ import { currentArea } from '../services/ranking-context.js';
 import { $, escapeHtml, onButtonClick } from '../utils/dom.js';
 import { animatedNumber } from '../utils/animate.js';
 import { updatedAgoText } from '../utils/time.js';
+import { currentUser } from '../services/api.js';
 
 let renderedChatLength = 0;
 
@@ -49,6 +50,10 @@ function preAlertPanel(hospital) {
 }
 
 export function renderDeskView() {
+  // a desk login runs exactly one hospital
+  const user = currentUser();
+  if (user?.role === 'desk') state.deskHospitalId = user.hospitalId;
+  $('#deskSel').disabled = user?.role === 'desk';
   const hospital = findHospital(state.deskHospitalId);
 
   $('#deskSel').innerHTML = state.hospitals

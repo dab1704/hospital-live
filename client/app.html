@@ -30,10 +30,15 @@
       <div class="tick" id="tick" aria-live="polite"></div>
       <div class="tright">
         <span class="clock num"><span class="live"></span><span id="clk"></span></span
+        ><button class="btn ghost" id="signInBtn" type="button" hidden>Sign in</button
         ><button class="btn ghost" id="pairBtn" type="button" hidden>Pair a phone</button>
         <button class="btn" id="demoBtn">Play 25-second demo</button>
       </div>
     </header>
+    <p class="proto-strip">
+      <b>Prototype, sample data.</b> Hospital names are real; bed counts, update times and trust scores are invented.
+      Not connected to any hospital.
+    </p>
     <main>
       <section class="view" id="crew">
         <div class="side">
@@ -201,10 +206,40 @@
 
     <dialog class="pair" id="pairDialog" aria-labelledby="pairTitle">
       <h2 id="pairTitle">Open the crew screen on your phone</h2>
-      <p class="why">Connect the phone to the same Wi-Fi as this laptop, then scan. Keep this laptop on <b>Hospital desk</b>: when you decline a pre-alert here, the phone re-routes instantly.</p>
+      <p class="why">
+        Connect the phone to the same Wi-Fi as this laptop, then scan. Keep this laptop on <b>Hospital desk</b>: when
+        you decline a pre-alert here, the phone re-routes instantly.
+      </p>
       <div class="qr" id="pairQr"></div>
       <p class="num" id="pairUrl"></p>
       <button class="btn" id="pairClose" type="button">Done</button>
+    </dialog>
+
+    <dialog class="pair signin" id="signInDialog" aria-labelledby="signInTitle">
+      <form id="signInForm">
+        <h2 id="signInTitle">Sign in</h2>
+        <p class="why">
+          Each screen signs in as one role. Crews send pre-alerts, a hospital desk answers its own, command watches the
+          city.
+        </p>
+        <div class="roles">
+          <button type="button" class="btn ghost" data-username="crew">Ambulance crew</button>
+          <span class="desk-pick"
+            ><button type="button" class="btn ghost" data-username="desk">Hospital desk</button
+            ><select id="signInHospital" aria-label="Which hospital desk"></select
+          ></span>
+          <button type="button" class="btn ghost" data-username="command">City command</button>
+        </div>
+        <label>Username <input id="signInUser" autocomplete="username" required /></label>
+        <label>Password <input id="signInPass" type="password" autocomplete="current-password" required /></label>
+        <p class="note">Prototype: every demo account uses the password <b>hospitallive</b>.</p>
+        <p class="err" id="signInError" role="alert"></p>
+        <div class="row">
+          <button class="btn" type="submit">Sign in</button>
+          <button class="btn ghost" type="button" id="signOut">Sign out</button>
+          <button class="btn ghost" type="button" id="signInClose">Close</button>
+        </div>
+      </form>
     </dialog>
 
     <script type="module" src="src/app/main.js"></script>

@@ -4,13 +4,14 @@
  *   user action ─▶ service changes state ─▶ notifyChange() ─▶ renderAll()
  */
 import { state, onChange, resetState } from './state.js';
-import { connect } from './services/api.js';
+import { api, connect, isOnline } from './services/api.js';
 import { applyRemoteUpdate } from './services/hospitals.js';
 import { advanceTrip } from './services/trips.js';
 import { startAdmitDischargeSimulator } from './services/admit-discharge-simulator.js';
 import { startDemo, stopDemo } from './services/demo.js';
 import { receiveAlert, handleAlertAnswered } from './services/incoming-alerts.js';
 import { initPairPhone } from './views/pair-phone.js';
+import { initSignIn } from './views/sign-in.js';
 import { initCrewView, renderCrewView, refreshTripCard, updateTripEta, focusHospital } from './views/crew-view.js';
 import { initMap, placeAmbulance, renderMap } from './views/map-view.js';
 import { initDeskView, renderDeskView } from './views/desk-view.js';
@@ -77,6 +78,14 @@ function updateClock() {
   $('#clk').textContent = `${mode} · ${clockTime(new Date())}`;
 }
 
+/** Live mode: take the server's counts as the truth (after a login, or a refused change). */
+async function reloadFromServer() {
+  const result = await api.hospitals();
+  if (!result?.data || !isOnline()) return; // a guided demo may have started meanwhile
+  state.hospitals = result.data;
+  renderAll();
+}
+
 /* ---------- start ---------- */
 async function start() {
   resetState();
@@ -85,7 +94,9 @@ async function start() {
   initMap({ onHospitalClick: focusHospital });
   initCrewView();
   initDeskView();
-  $('#demoBtn').addEventListener('click', () => startDemo(goToView));
+  $('#demoBtn').addEventListener('click', () =>
+    startDemo(goToView, { onEnd: () => mode === 'Live' && reloadFromServer() }),
+  );
   $('#demoStop').addEventListener('click', stopDemo);
   addEventListener('hashchange', showViewFromHash);
 
@@ -103,6 +114,7 @@ async function start() {
     mode = 'Live';
     state.hospitals = serverHospitals;
     renderAll();
+    initSignIn({ onSignedIn: reloadFromServer });
     initPairPhone();
   } else {
     startAdmitDischargeSimulator();

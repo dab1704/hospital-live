@@ -3,21 +3,40 @@
  * opened without the server, every call quietly does nothing and the app
  * runs on its own sample data (demo mode).
  *
- * In live mode, every open screen (a laptop at the hospital desk, a phone in
- * the ambulance) receives changes over Socket.io the moment they happen.
+ * Live mode needs a login: the server only lets a crew send pre-alerts, only
+ * a hospital's desk answer them, and so on (server/src/auth/roles.js).
+ * The token from /api/auth/login is kept for this browser tab and sent with
+ * every request.
+ *
+ * Every call resolves to one of:
+ *   { data }              success
+ *   { error, status }     the server said no (409 = someone else got there first)
+ *   null                  demo mode, or the server is unreachable
  */
 let online = false;
+let socket = null;
+let liveHandlers = {};
+let onAuthProblem = () => {};
+let rehearsal = false; // the guided demo runs locally even when the server is up
+
+const TOKEN_KEY = 'hospitallive.session';
+let session = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null'); // { token, user }
 
 /** A random id for this browser tab, so we can ignore our own broadcasts. */
 export const CLIENT_ID = Math.random().toString(36).slice(2, 10);
 
-export const isOnline = () => online;
+export const isOnline = () => online && !rehearsal;
+export const setRehearsal = (on) => (rehearsal = on);
+export const currentUser = () => session?.user ?? null;
+
+/** Called with a message when the server wants a (different) login. */
+export const whenLoginNeeded = (handler) => (onAuthProblem = handler);
 
 /**
  * Try the server once. Returns hospitals from the server, or null in demo mode.
  * @param handlers.onHospitalUpdated(hospital)
- * @param handlers.onAlertCreated(alert)    a crew somewhere sent a pre-alert
- * @param handlers.onAlertAnswered(alert)   a desk somewhere accepted or declined
+ * @param handlers.onAlertCreated(alert)    a crew sent a pre-alert to this desk
+ * @param handlers.onAlertAnswered(alert)   a desk answered this crew's pre-alert
  */
 export async function connect(handlers = {}) {
   try {
@@ -25,7 +44,9 @@ export async function connect(handlers = {}) {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const hospitals = await response.json();
     online = true;
-    listenForLiveUpdates(handlers);
+    liveHandlers = handlers;
+    if (session && !(await request('GET', '/api/auth/me'))?.data) saveSession(null); // token expired
+    openSocket();
     return hospitals;
   } catch {
     online = false;
@@ -33,38 +54,75 @@ export async function connect(handlers = {}) {
   }
 }
 
-function listenForLiveUpdates({ onHospitalUpdated, onAlertCreated, onAlertAnswered }) {
-  // The server serves the Socket.io client at this path.
-  const script = document.createElement('script');
-  script.src = '/socket.io/socket.io.js';
-  script.onload = () => {
-    const socket = window.io();
-    socket.on('hospital:updated', (hospital) => onHospitalUpdated?.(hospital));
-    socket.on('alert:created', (alert) => alert.clientId !== CLIENT_ID && onAlertCreated?.(alert));
-    socket.on('alert:answered', (alert) => onAlertAnswered?.(alert));
-  };
-  document.head.appendChild(script);
+/** The Socket.io client is served by our server; load it once, then (re)connect with the current login. */
+function openSocket() {
+  if (!window.io) {
+    const script = document.createElement('script');
+    script.src = '/socket.io/socket.io.js';
+    script.onload = openSocket;
+    document.head.appendChild(script);
+    return;
+  }
+  socket?.disconnect();
+  socket = window.io({ auth: { token: session?.token } });
+  const live = (handler) => (data) => !rehearsal && handler(data);
+  socket.on(
+    'hospital:updated',
+    live((hospital) => liveHandlers.onHospitalUpdated?.(hospital)),
+  );
+  socket.on(
+    'alert:created',
+    live((alert) => alert.clientId !== CLIENT_ID && liveHandlers.onAlertCreated?.(alert)),
+  );
+  socket.on(
+    'alert:answered',
+    live((alert) => liveHandlers.onAlertAnswered?.(alert)),
+  );
+}
+
+function saveSession(next) {
+  session = next;
+  if (next) sessionStorage.setItem(TOKEN_KEY, JSON.stringify(next));
+  else sessionStorage.removeItem(TOKEN_KEY);
 }
 
 async function request(method, path, body) {
-  if (!online) return null;
+  if (!isOnline() && path !== '/api/auth/login') return null;
+  const headers = { 'Content-Type': 'application/json' };
+  if (session) headers.Authorization = `Bearer ${session.token}`;
   try {
-    const response = await fetch(path, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      body: body && JSON.stringify(body),
-    });
-    return response.ok ? response.json() : null;
+    const response = await fetch(path, { method, headers, body: body && JSON.stringify(body) });
+    const json = await response.json().catch(() => ({}));
+    if (response.ok) return { data: json };
+    if (response.status === 401 || response.status === 403) onAuthProblem(json.error);
+    return { error: json.error || `Server error ${response.status}`, status: response.status };
   } catch {
     return null;
   }
 }
 
+export async function logIn(username, password) {
+  const result = await request('POST', '/api/auth/login', { username, password });
+  if (result?.data) {
+    saveSession(result.data);
+    openSocket(); // rejoin the right rooms for this role
+  }
+  return result;
+}
+
+export function logOut() {
+  saveSession(null);
+  openSocket();
+}
+
 export const api = {
   serverInfo: () => request('GET', '/api/info'),
+  hospitals: () => request('GET', '/api/hospitals'),
   updateBeds: (hospitalId, free, source) => request('PATCH', `/api/hospitals/${hospitalId}/beds`, { free, source }),
   confirmCounts: (hospitalId, source) => request('POST', `/api/hospitals/${hospitalId}/confirm`, { source }),
   setDiverting: (hospitalId, diverting) => request('PATCH', `/api/hospitals/${hospitalId}/diverting`, { diverting }),
   createAlert: (alert) => request('POST', '/api/alerts', { ...alert, clientId: CLIENT_ID }),
   answerAlert: (alertId, accepted, reason) => request('PATCH', `/api/alerts/${alertId}`, { accepted, reason }),
+  /** action: 'cancel' | 'arrived' | 'bed-missing' */
+  closeAlert: (alertId, action) => request('POST', `/api/alerts/${alertId}/${action}`, {}),
 };

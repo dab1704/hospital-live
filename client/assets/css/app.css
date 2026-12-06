@@ -18,10 +18,10 @@
   --water: light-dark(#bfc9cc, #26302f);
   --park: light-dark(#cfd2c3, #232720);
 }
-:root[data-theme="light"] {
+:root[data-theme='light'] {
   color-scheme: light;
 }
-:root[data-theme="dark"] {
+:root[data-theme='dark'] {
   color-scheme: dark;
 }
 * {
@@ -37,7 +37,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font:
-    16px/1.5 "Schibsted Grotesk",
+    16px/1.5 'Schibsted Grotesk',
     system-ui,
     sans-serif;
   overflow-x: clip;
@@ -94,7 +94,7 @@ button {
   font-weight: 600;
   font-size: 15px;
 }
-.tabs a[aria-current="page"] {
+.tabs a[aria-current='page'] {
   background: var(--ink);
   color: var(--panel);
 }
@@ -212,13 +212,13 @@ h2 {
   font-weight: 600;
   font-size: 15px;
 }
-.chip[aria-pressed="true"] {
+.chip[aria-pressed='true'] {
   background: var(--ink);
   color: var(--panel);
   border-color: var(--ink);
 }
 select,
-input[type="text"] {
+input[type='text'] {
   min-height: 44px;
   width: 100%;
   border: 1px solid var(--line);
@@ -242,7 +242,7 @@ input[type="text"] {
   font-weight: 600;
   font-size: 15px;
 }
-.seg button[aria-pressed="true"] {
+.seg button[aria-pressed='true'] {
   background: var(--ink);
   color: var(--panel);
 }
@@ -428,7 +428,7 @@ input[type="text"] {
   height: 100%;
 }
 #map text {
-  font-family: "Schibsted Grotesk", system-ui, sans-serif;
+  font-family: 'Schibsted Grotesk', system-ui, sans-serif;
   paint-order: stroke;
   stroke: var(--map);
   stroke-width: 4px;
@@ -937,7 +937,7 @@ td.zero {
 }
 .trip .steps span::before,
 .trip .steps span.d::after {
-  content: "";
+  content: '';
   position: absolute;
   left: 0;
   top: 0;
@@ -1177,4 +1177,60 @@ td.zero {
   #pairBtn {
     display: none;
   }
+}
+
+/* ---------- sign in (live mode) ---------- */
+.signin form {
+  display: grid;
+  gap: 12px;
+  text-align: left;
+}
+.signin .roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.signin .desk-pick {
+  display: inline-flex;
+  gap: 6px;
+}
+.signin select,
+.signin input {
+  font: inherit;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--line, #ccc);
+}
+.signin label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.signin .note {
+  margin: 0;
+  font-size: 13px;
+  opacity: 0.75;
+}
+.signin .err {
+  margin: 0;
+  color: var(--brick);
+  font-weight: 600;
+  min-height: 1em;
+}
+.signin .row {
+  display: flex;
+  gap: 8px;
+}
+.signin [hidden] {
+  display: none;
+}
+
+/* ---------- prototype notice ---------- */
+.proto-strip {
+  margin: 0;
+  padding: 6px max(3vw, 14px);
+  font-size: 13px;
+  background: #f2c77d33;
+  border-bottom: 1px solid #f2c77d66;
 }
