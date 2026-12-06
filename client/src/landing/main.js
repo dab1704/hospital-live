@@ -32,6 +32,21 @@ sound.unlockOnFirstGesture(() => {
   $('#soundHint').textContent = 'Scroll to drive';
 });
 
+// Sound is on by default; this button turns it off and on again.
+const SPEAKER_WAVES = 'M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12';
+const SPEAKER_CROSS = 'M17 9l4 6M21 9l-4 6';
+$('#soundToggle').addEventListener('click', () => {
+  if (!sound.running && !sound.muted) {
+    sound.start(); // first click on the button just starts the sound
+    return;
+  }
+  const muted = !sound.muted;
+  sound.setMuted(muted);
+  $('#soundToggle').setAttribute('aria-pressed', String(!muted));
+  $('#soundLabel').textContent = muted ? 'Sound off' : 'Sound on';
+  $('#soundWaves').setAttribute('d', muted ? SPEAKER_CROSS : SPEAKER_WAVES);
+});
+
 /* ---------- status pill and route track ---------- */
 const track = $('#track');
 const trackDots = STORY_HOSPITALS.map((hospital) => {

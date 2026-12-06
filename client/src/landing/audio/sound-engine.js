@@ -5,6 +5,7 @@
  *
  * Browsers only allow audio after a click, tap or key press, so call
  * `unlockOnFirstGesture()` once and the engine starts on the first one.
+ * `setMuted(true)` silences everything without stopping the engine.
  *
  * Signal chain:
  *   sounds ─▶ out ─┬─────────────▶ master ─▶ compressor ─▶ speakers
@@ -30,6 +31,7 @@ export class SoundEngine {
   constructor() {
     this.ctx = null;
     this.running = false;
+    this.muted = false;
     this.mode = '';
     this.sirenStopped = false;
     this.nextHeartbeatAt = 0;
@@ -144,7 +146,9 @@ export class SoundEngine {
   /** Try to start now, and again on the first click / tap / key press. */
   unlockOnFirstGesture(onStarted) {
     const events = ['pointerdown', 'keydown', 'touchend', 'click', 'wheel'];
-    const tryStart = () => {
+    const tryStart = (event) => {
+      // the sound button handles its own clicks (see start())
+      if (this.muted || event?.target?.closest?.('[data-sound-toggle]')) return;
       try {
         this.init();
         const resumed = this.ctx.resume();
@@ -162,7 +166,15 @@ export class SoundEngine {
       }
     };
     events.forEach((name) => addEventListener(name, tryStart, { capture: true, passive: true }));
+    this.start = () => tryStart();
     tryStart();
+  }
+
+  /** Mute or unmute everything. Fades over ~0.1 s so it doesn't click. */
+  setMuted(muted) {
+    this.muted = muted;
+    if (!muted && !this.running) this.start?.();
+    if (this.ctx) this.master.gain.setTargetAtTime(muted ? 0 : 1, this.ctx.currentTime, 0.1);
   }
 
   setSirenMode(name) {
