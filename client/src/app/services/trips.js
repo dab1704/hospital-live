@@ -12,7 +12,7 @@
  * In demo mode a pretend desk answers after 6 seconds. In live mode the
  * server does the holding (server/src/controllers/alerts.controller.js), a
  * real desk answers from another screen (incoming-alerts.js), and if nobody
- * answers within 45 s the crew cancels and tries the next hospital.
+ * answers within 3 minutes the crew cancels and tries the next hospital.
  */
 import { BED_HOLD_MS, BED_TYPES } from '../../shared/constants.js';
 import { state, findHospital, notifyChange } from '../state.js';
@@ -23,7 +23,7 @@ import { api, currentUser, isOnline } from './api.js';
 import { playAccepted, playDeclined } from '../utils/beep.js';
 
 const DEMO_UNIT = 'KA-53-G-1087';
-const AUTO_ANSWER_MS = { demo: 6000, live: 45_000 };
+const AUTO_ANSWER_MS = { demo: 6000, live: 3 * 60_000 }; // live: a real person needs time to answer
 const REROUTE_DELAY_MS = 1800;
 const DRIVE_DURATION_MS = { normal: 30_000, demo: 9000 };
 
@@ -86,7 +86,7 @@ export async function sendPreAlert(hospitalId, { autoAnswer = true, fast = false
         if (state.trip !== trip || trip.status !== 'alert') return;
         if (isOnline()) {
           api.closeAlert(trip.alertId, 'cancel');
-          declineTrip('No answer from the desk in 45 s');
+          declineTrip('No answer from the desk in 3 minutes');
         } else {
           answerPreAlert(trip.gotBed, 'ICU bed taken by an internal transfer');
         }

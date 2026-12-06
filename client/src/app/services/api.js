@@ -118,6 +118,7 @@ export function logOut() {
 export const api = {
   serverInfo: () => request('GET', '/api/info'),
   hospitals: () => request('GET', '/api/hospitals'),
+  alerts: () => request('GET', '/api/alerts'),
   updateBeds: (hospitalId, free, source) => request('PATCH', `/api/hospitals/${hospitalId}/beds`, { free, source }),
   confirmCounts: (hospitalId, source) => request('POST', `/api/hospitals/${hospitalId}/confirm`, { source }),
   setDiverting: (hospitalId, diverting) => request('PATCH', `/api/hospitals/${hospitalId}/diverting`, { diverting }),

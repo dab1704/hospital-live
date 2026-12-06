@@ -8,14 +8,14 @@ import { BED_TYPES, findArea, findPatientType } from '../../shared/constants.js'
 import { state, findHospital, notifyChange } from '../state.js';
 import { logActivity } from './activity-log.js';
 import { answerPreAlert } from './trips.js';
-import { api } from './api.js';
+import { api, currentUser } from './api.js';
 import { playIncoming } from '../utils/beep.js';
 
 /** A crew on another screen sent a pre-alert: show it on this desk. */
 export function receiveAlert(alert) {
   const hospital = findHospital(alert.hospitalId);
   const patient = findPatientType(alert.patient);
-  if (!hospital || !patient) return;
+  if (!hospital || !patient || state.incomingAlerts.some((item) => item.id === alert.id)) return;
   state.incomingAlerts.push({
     id: alert.id,
     hospitalId: hospital.id,
@@ -28,6 +28,18 @@ export function receiveAlert(alert) {
   logActivity(`Pre-alert received · ${patient.label} patient → ${hospital.name} · ${alert.unit}`, 'alert');
   playIncoming();
   notifyChange();
+}
+
+/**
+ * A desk that signs in (or reloads) after an alert was sent missed the live
+ * event, so ask the server for this hospital's alerts still waiting for an answer.
+ */
+export async function loadPendingAlerts() {
+  if (currentUser()?.role !== 'desk') return;
+  const result = await api.alerts();
+  for (const alert of result?.data ?? []) {
+    if (alert.status === 'pending') receiveAlert(alert);
+  }
 }
 
 export const pendingAlertFor = (hospitalId) => state.incomingAlerts.find((alert) => alert.hospitalId === hospitalId);

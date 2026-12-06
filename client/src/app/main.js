@@ -9,7 +9,7 @@ import { applyRemoteUpdate } from './services/hospitals.js';
 import { advanceTrip } from './services/trips.js';
 import { startAdmitDischargeSimulator } from './services/admit-discharge-simulator.js';
 import { startDemo, stopDemo } from './services/demo.js';
-import { receiveAlert, handleAlertAnswered } from './services/incoming-alerts.js';
+import { receiveAlert, handleAlertAnswered, loadPendingAlerts } from './services/incoming-alerts.js';
 import { initPairPhone } from './views/pair-phone.js';
 import { initSignIn } from './views/sign-in.js';
 import { initCrewView, renderCrewView, refreshTripCard, updateTripEta, focusHospital } from './views/crew-view.js';
@@ -84,6 +84,7 @@ async function reloadFromServer() {
   if (!result?.data || !isOnline()) return; // a guided demo may have started meanwhile
   state.hospitals = result.data;
   renderAll();
+  await loadPendingAlerts();
 }
 
 /* ---------- start ---------- */
@@ -115,6 +116,7 @@ async function start() {
     state.hospitals = serverHospitals;
     renderAll();
     initSignIn({ onSignedIn: reloadFromServer });
+    loadPendingAlerts();
     initPairPhone();
   } else {
     startAdmitDischargeSimulator();
