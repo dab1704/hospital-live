@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HospitalLive</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/css/landing.css" />
+  </head>
+  <body>
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div id="flash"></div>
+    <header class="top">
+      <a class="brand" href="#top"
+        ><svg viewBox="0 0 28 28" aria-hidden="true">
+          <rect width="28" height="28" rx="7" fill="#ef5d3f" />
+          <path d="M11 6h6v5h5v6h-5v5h-6v-5H6v-6h5z" fill="#fff" /></svg
+        >HospitalLive</a
+      >
+      <div class="tr">
+        <a class="btn red" href="app.html">Open app</a>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="ch hero" data-p="0">
+        <div class="card">
+          <div class="tag reveal d1"><span class="dot"></span>Live bed availability for Bengaluru ambulances</div>
+          <h1 class="reveal d1">The ambulance should know where the bed is before it turns the corner.</h1>
+          <p class="lede reveal d2">
+            HospitalLive shows free ICU beds, ventilators and oxygen beds across the city, with the age of every number,
+            and holds a bed for the crew while they drive.
+          </p>
+          <div class="row reveal d3">
+            <a class="btn red big" href="app.html">Open HospitalLive</a>
+          </div>
+        </div>
+        <div class="hint reveal d3">
+          <span id="soundHint">Tap anywhere for the siren, then scroll to drive</span><i></i>
+        </div>
+      </section>
+
+      <section class="ch" data-p="1">
+        <div class="card">
+          <div class="tag"><span class="pill st">The problem</span></div>
+          <h2>Today the crew phones around while the patient waits.</h2>
+          <p>
+            A cardiac patient needs an ICU bed with a ventilator. The paramedic calls one hospital after another, often
+            reaching a desk that last updated its numbers hours ago.
+          </p>
+          <ul class="facts">
+            <li>
+              <b>KC General</b><span>ICU 0, last updated 2 h 20 m ago <span class="pill st">Stale</span></span>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="ch" data-p="2">
+        <div class="card">
+          <div class="tag"><span class="pill ok">Smart ranking</span></div>
+          <h2>Every hospital ranked by what this patient needs.</h2>
+          <p>
+            The crew picks the case. HospitalLive ranks hospitals by the right specialty, free ICU and ventilator, drive
+            time, and how fresh the data is. Old numbers drop down the list.
+          </p>
+          <ul class="facts">
+            <li><b>1 Fortis</b><span>Cardiac, ICU 2, ventilator 1, 26 min old</span></li>
+            <li><b>2 St. John's</b><span>Cardiac, ICU 2, ventilator 1, 3 min old</span></li>
+            <li><b>Bowring</b><span>No cardiac unit, skipped</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="ch" data-p="3">
+        <div class="card">
+          <div class="tag"><span class="pill ok">Pre-alert</span></div>
+          <h2>One tap sends a pre-alert and asks for a 15-minute bed hold.</h2>
+          <p>
+            The hospital desk sees the patient's case and ETA before the ambulance arrives, and can accept or decline
+            with one button.
+          </p>
+        </div>
+      </section>
+
+      <section class="ch" data-p="4">
+        <div class="card">
+          <div class="tag"><span class="pill st">Declined</span></div>
+          <h2>Declined? The route changes in seconds.</h2>
+          <p>
+            Fortis's cath lab is busy and the desk declines. HospitalLive re-routes to the next ranked hospital and
+            sends a new pre-alert automatically. Nobody has to dial again.
+          </p>
+        </div>
+      </section>
+
+      <section class="ch" data-p="5">
+        <div class="card">
+          <div class="tag"><span class="pill ok">Why desks keep it updated</span></div>
+          <h2>Beds update from admit and discharge, or one Telegram tap.</h2>
+          <p>
+            Numbers come straight from the hospital's admit and discharge screen. Where there is no system, the desk
+            answers a bot.
+          </p>
+          <div class="tg">
+            <div class="who">HospitalLive bot, St. John's desk</div>
+            <div class="bub">ICU free beds still 2? Last update 31 min ago.</div>
+            <div class="bub me">1</div>
+            <div class="bub">Saved. 1 ICU bed is held for ambulance KA-01-G-1080.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="ch cta" data-p="6">
+        <div class="card">
+          <div class="tag"><span class="dot"></span>Bed held, patient arriving</div>
+          <h2>Ride the whole run yourself.</h2>
+          <p>The app has three screens and a 25-second guided demo.</p>
+          <div class="inside">
+            <div><b>Ambulance crew</b><span>Ranked hospitals, pre-alert, live route</span></div>
+            <div><b>Hospital desk</b><span>Accept or decline, update beds</span></div>
+            <div><b>City command</b><span>Every hold and diversion, audited</span></div>
+          </div>
+          <div class="row"><a class="btn red big" href="app.html">Open HospitalLive</a></div>
+        </div>
+      </section>
+    </main>
+
+    <div class="hud" aria-live="polite">
+      <div class="hudbox">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#ef5d3f" stroke-width="2" aria-hidden="true">
+          <path d="M3 17V8h11v9M14 11h4l3 3v3h-7" />
+          <circle cx="7" cy="17.5" r="1.8" />
+          <circle cx="17" cy="17.5" r="1.8" /></svg
+        ><span id="statusText">Cardiac patient, ICU and ventilator needed</span>
+      </div>
+      <div class="track" id="track"><b id="trackFill"></b></div>
+    </div>
+
+    <footer class="foot">
+      <span>HospitalLive, BCS506 mini project, BMSIT&amp;M CSE, 2026-27</span>
+      <span>Hospital names are real; bed numbers are sample data.</span>
+    </footer>
+
+    <script type="module" src="src/landing/main.js"></script>
+  </body>
+</html>

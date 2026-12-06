@@ -1,45 +1,64 @@
 # HospitalLive
 
-Live hospital bed availability for ambulances in Bengaluru. A V-semester mini project (BCS506), BMSIT&M CSE, 2026-27, by Debangshu Banerjee and Swabhiman Swain.
+Live hospital bed availability for ambulances in Bengaluru.
+
+A V-semester mini project (BCS506), BMSIT&M CSE, 2026-27, by Debangshu Banerjee and Swabhiman Swain.
 
 **The problem:** an ambulance crew often phones hospital after hospital to find a free ICU bed or ventilator, and the numbers they hear can be hours old.
 
-**The idea:** hospitals update beds, ICU and ventilators (straight from admit/discharge, or with one tap on a Telegram bot). Crews see hospitals ranked for their patient, with the age of every number, and can send a pre-alert that holds a bed for 15 minutes while they drive.
+**The idea:** bed counts update from each hospital's admit and discharge events, or with one tap on a Telegram bot. Crews see hospitals ranked for their patient, with the age of every number, and send a pre-alert that holds a bed for 15 minutes while they drive. If the hospital declines, the app re-routes to the next one automatically.
 
-## What's in this repo
+## What's inside
 
-| File | What it is |
-|---|---|
-| `index.html` | Animated landing page: a 3D ambulance drives through the city as you scroll, with siren sounds (Three.js + Web Audio) |
-| `app/index.html` | The clickable prototype: ambulance crew screen, hospital desk, city command, and a 25-second demo |
+| Part | Where | What it is |
+|---|---|---|
+| Landing page | `client/index.html` | A 3D ambulance drives through the city as you scroll, with siren sounds |
+| App | `client/app.html` | Ambulance crew, hospital desk and city command screens, plus a 25-second demo |
+| Server | `server/` | Node.js + Express REST API and Socket.io live updates |
+| Shared logic | `client/src/shared/` | The ranking engine, used by both the app and the server |
 
-Both are plain HTML, CSS and JavaScript in one file each. No build step, no install.
+Read **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** for diagrams of how it all fits together, and **[docs/API.md](docs/API.md)** for the API.
 
-## Run it on your computer
+## Run it
 
-1. Download or clone this repo.
-2. Double-click `index.html` to open it in Chrome or Edge.
-3. Click anywhere once to turn on the sound (browsers block audio until you click), then scroll.
-4. Press **Open HospitalLive** to go to the app.
+You need [Node.js](https://nodejs.org) 18 or newer.
 
-You need an internet connection, because the page loads Three.js and the font from a CDN.
+```bash
+git clone https://github.com/dab1704/hospital-live.git
+cd hospital-live/server
+npm install
+npm start
+```
 
-## Put it online for free (GitHub Pages)
+Open **http://localhost:3000** for the landing page, and **http://localhost:3000/app.html** for the app. The header clock says **Live** when the app is connected to the server. Open the app in two browser windows and change a bed count on the Hospital desk: the other window updates instantly.
 
-1. On GitHub, open this repo, then **Settings → Pages**.
-2. Under "Build and deployment", pick **Deploy from a branch**, branch `main`, folder `/ (root)`, and press **Save**.
-3. After a minute your site is at `https://<your-username>.github.io/hospital-live/`.
+Click once anywhere on the landing page to turn on the sound (browsers block audio until you click), then scroll.
 
-## How the landing page works (for learning)
+**Without the server:** the pages use JavaScript modules, which browsers won't load from a double-clicked file. Run any static server in `client/`, for example `npx serve client`, and the app runs in **Demo** mode with simulated bed changes.
 
-- **3D scene:** `THREE.Scene`, a camera and a renderer draw the city. The road is a `CatmullRomCurve3` (a smooth curve through points); the ambulance is built from boxes and cylinders.
-- **Scroll story:** the page reads how far you've scrolled (0 to 1) and moves the ambulance that far along the curve each frame (`requestAnimationFrame`).
-- **Sound:** every sound is generated in code with the Web Audio API. The siren is oscillators whose pitch is swept by a slow oscillator (an LFO); the horn, screech and boom are short generated sounds.
+## Tests
+
+```bash
+cd server
+npm test
+```
+
+Tests cover the ranking rules (no stroke patient sent to a hospital without a stroke unit, diverting hospitals skipped, best match first) and every API endpoint.
+
+## Put it online for free
+
+The repo includes a GitHub Actions workflow that publishes `client/` to GitHub Pages (demo mode, no server). Pages is free for **public** repos.
+
+1. Make the repo public: **Settings → General → Danger Zone → Change visibility**.
+2. Go to **Settings → Pages** and set **Source** to **GitHub Actions**.
+3. Push any change to `main`. Your site appears at `https://dab1704.github.io/hospital-live/`.
+
+## Tech
+
+- **Frontend:** HTML, CSS, JavaScript ES modules, SVG map, Three.js (3D), Web Audio API (sound). No framework, no build step.
+- **Backend:** Node.js, Express, Socket.io. Data in memory for now, with the MySQL schema ready in `server/db/schema.sql`.
+- **Tests:** Node's built-in test runner.
 
 ## Data
 
-Hospital names are real Bengaluru hospitals; all bed numbers are **sample data** for the demo.
-
-## Next steps (real version)
-
-Node.js + Express + MySQL backend, Socket.io for live updates, Leaflet maps, and a Telegram bot for hospital desks.
+Hospital names are real Bengaluru hospitals. All bed numbers, ages and trust scores are **sample data** for the demo.

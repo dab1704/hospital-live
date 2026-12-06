@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>HospitalLive</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="assets/css/app.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="index.html"
+        ><svg viewBox="0 0 28 28" aria-hidden="true">
+          <rect width="28" height="28" rx="7" fill="var(--brick)" />
+          <rect x="6" y="15" width="16" height="5" rx="1.5" fill="#fff" />
+          <rect x="6" y="9" width="3" height="11" rx="1.5" fill="#fff" />
+          <circle cx="13" cy="12" r="2.4" fill="#fff" />
+          <path d="M16 12.5h6v2.5h-6z" fill="#fff" /></svg
+        >HospitalLive</a
+      >
+      <nav class="tabs" aria-label="Views">
+        <a href="#crew" data-view="crew">Ambulance crew</a><a href="#desk" data-view="desk">Hospital desk</a
+        ><a href="#command" data-view="command">City command</a>
+      </nav>
+      <div class="tick" id="tick" aria-live="polite"></div>
+      <div class="tright">
+        <span class="clock num"><span class="live"></span><span id="clk"></span></span
+        ><button class="btn" id="demoBtn">Play 25-second demo</button>
+      </div>
+    </header>
+    <main>
+      <section class="view" id="crew">
+        <div class="side">
+          <div class="s1">
+            <h1>Where should this ambulance go?</h1>
+            <p class="sub">
+              Ranked by what the patient needs, free beds, how fresh the data is and drive time. Not just nearest.
+            </p>
+            <div class="lab">Patient</div>
+            <div class="chips" id="pts"></div>
+            <div class="lab">Pickup</div>
+            <select id="area" aria-label="Pickup area"></select>
+            <div class="lab">Traffic</div>
+            <div class="seg" id="tod">
+              <button data-night="false">6:10 pm peak</button><button data-night="true">2:00 am night</button>
+            </div>
+          </div>
+          <div class="s2" id="tripBox"></div>
+          <div class="s3">
+            <div class="list" id="list"></div>
+            <div id="skipped"></div>
+            <p class="note">
+              Synthetic demo data. Hospital locations approximate, bed counts invented. Drive times are a traffic model,
+              OSRM routing in the real build.
+            </p>
+          </div>
+        </div>
+        <div class="mapwrap">
+          <svg id="map" role="img" aria-label="Map of Bengaluru hospitals with free beds"></svg>
+          <div class="mapinfo" id="mapinfo"></div>
+          <div class="legend">
+            <div><span class="lg"></span>Free beds, data fresh</div>
+            <div><span class="lg s"></span>Data older than 30 min</div>
+            <div><span class="lg x"></span>Can't take this patient</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="desk">
+        <div class="wrapv">
+          <div class="inner">
+            <div>
+              <h1>Bed desk</h1>
+              <p class="sub" style="margin: 0">
+                Counts change on their own when patients are admitted or discharged in the hospital system. Staff only
+                correct what's wrong, or confirm nothing changed.
+              </p>
+            </div>
+            <div class="g2">
+              <div class="panel">
+                <div class="lab" style="margin-top: 0">Hospital</div>
+                <select id="deskSel" aria-label="Hospital"></select>
+                <p class="why" id="deskSrc"></p>
+                <div class="steppers" id="steppers"></div>
+                <div class="row" style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px">
+                  <button class="btn" id="same">Nothing changed, confirm</button>
+                </div>
+                <div class="lab">Taking patients for</div>
+                <div class="caps" id="caps"></div>
+              </div>
+              <div style="display: grid; gap: 22px">
+                <div class="panel">
+                  <h2>Incoming pre-alerts</h2>
+                  <div id="inbox"></div>
+                </div>
+                <div class="panel">
+                  <h2>Update from Telegram</h2>
+                  <p class="why" style="margin-top: -4px">
+                    For nurses away from a desk. Try <code>/icu 2</code>, <code>/same</code> or
+                    <code>/divert stroke</code>.
+                  </p>
+                  <div class="chat" id="chat"></div>
+                  <form class="tgf" id="tgf">
+                    <input
+                      type="text"
+                      id="tgi"
+                      placeholder="/icu 2"
+                      aria-label="Telegram message"
+                      autocomplete="off"
+                    /><button class="btn">Send</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="view" id="command">
+        <div class="wrapv">
+          <div class="inner">
+            <div>
+              <h1 id="cmdTitle">City bed picture</h1>
+              <p class="sub" style="margin: 0" id="cmdSub"></p>
+            </div>
+            <div class="kpis" id="kpis"></div>
+            <div class="scroll">
+              <table class="stack">
+                <thead>
+                  <tr>
+                    <th>Hospital</th>
+                    <th>Type</th>
+                    <th class="r">ICU</th>
+                    <th class="r">Vent</th>
+                    <th class="r">Oxygen</th>
+                    <th class="r">General</th>
+                    <th>Updated</th>
+                    <th>Source</th>
+                    <th class="r">Trust</th>
+                  </tr>
+                </thead>
+                <tbody id="tbl"></tbody>
+              </table>
+            </div>
+            <div class="g2">
+              <div class="panel">
+                <h2>Live feed</h2>
+                <div class="feed" id="feed"></div>
+              </div>
+              <div class="panel">
+                <h2>Bed holds audit</h2>
+                <p class="why" style="margin-top: -4px">
+                  Every hold is tied to a vehicle and expires in 15 minutes. Odd patterns are flagged, the lesson of
+                  Bengaluru's 2021 bed-blocking scam.
+                </p>
+                <div class="feed" id="audit"></div>
+              </div>
+            </div>
+            <div>
+              <h2>How the numbers stay fresh</h2>
+              <div class="how">
+                <div>
+                  <b>Automatic first</b
+                  ><span
+                    >Admit, discharge and transfer events in the hospital system move the counts. No one types
+                    them.</span
+                  >
+                </div>
+                <div>
+                  <b>15-second correction</b
+                  ><span>One screen or one Telegram message. "Nothing changed" is a single tap.</span>
+                </div>
+                <div>
+                  <b>Crews check it</b
+                  ><span>"Bed wasn't there" lowers a hospital's trust score, which lowers its rank.</span>
+                </div>
+                <div>
+                  <b>Fresh data gets patients</b
+                  ><span
+                    >Stale hospitals sink in the ranking, so updating brings the right cases in early with a
+                    warning.</span
+                  >
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <div class="demo" id="demo" role="status">
+      <i class="bar" id="demoBar"></i><span class="st" id="demoStep"></span>
+      <p id="demoTxt"></p>
+      <button id="demoStop">Stop</button>
+    </div>
+
+    <script type="module" src="src/app/main.js"></script>
+  </body>
+</html>
