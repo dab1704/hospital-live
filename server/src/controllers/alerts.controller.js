@@ -87,6 +87,15 @@ export async function answerAlert(req, res) {
   res.json(result.alert);
 }
 
+/** POST /api/alerts/:id/seen  (desk of that hospital)  tells the ambulance its alert is on the desk's screen */
+export async function markSeen(req, res) {
+  const alert = await findOr404(req.params.id);
+  assertManagesHospital(req.user, alert.hospitalId);
+  const seen = { ...alert, seenAt: Date.now() };
+  announceAlert('alert:seen', seen);
+  res.json(seen);
+}
+
 /** POST /api/alerts/:id/:action  (the crew that sent it)  action: cancel | arrived | bed-missing */
 export async function crewAction(req, res) {
   const rule = CREW_ACTIONS[req.params.action];

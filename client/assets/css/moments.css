@@ -1,0 +1,562 @@
+/* The two-screen moment: full-screen takeovers on the crew phone and the hospital desk.
+   Dark, like a control room at night, so it reads as a different state from the normal app. */
+
+.moment {
+  --m-bg: #12100e;
+  --m-ink: #f4efe8;
+  --m-mute: #a39b91;
+  --m-line: #3a332d;
+  --m-red: #ef5d3f;
+  --m-green: #3fae6a;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  color: var(--m-ink);
+  background: radial-gradient(circle at 50% 40%, #2a1712, var(--m-bg) 70%);
+  animation: m-in 0.35s ease-out;
+}
+.moment[hidden] {
+  display: none;
+}
+@keyframes m-in {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+.moment .m-card {
+  position: relative;
+  width: min(1100px, 100%);
+}
+.moment h2 {
+  margin: 4px 0;
+  font-size: clamp(26px, 4vw, 44px);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.moment .num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- crew phone ---------- */
+.crew-moment .m-card {
+  width: min(420px, 100%);
+  text-align: center;
+}
+.crew-moment .m-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--m-mute);
+  font-size: 14px;
+}
+.m-tag {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: #ffffff14;
+  color: var(--m-ink);
+}
+.m-small {
+  margin: 0;
+  color: var(--m-mute);
+}
+.m-reason {
+  margin: 6px 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+.m-eta {
+  font-size: 18px;
+  color: var(--m-mute);
+}
+.m-eta .num {
+  font-size: 40px;
+  font-weight: 800;
+  color: var(--m-ink);
+}
+
+.radar {
+  position: relative;
+  width: 180px;
+  height: 180px;
+  margin: 28px auto 18px;
+}
+.radar span {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--m-red);
+  animation: m-ping 2.4s ease-out infinite;
+}
+.radar span:nth-child(2) {
+  animation-delay: 0.8s;
+}
+.radar span:nth-child(3) {
+  animation-delay: 1.6s;
+}
+.radar b {
+  position: absolute;
+  inset: 54px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--m-red);
+  font-size: 44px;
+  box-shadow: 0 0 40px #ef5d3f88;
+}
+@keyframes m-ping {
+  from {
+    transform: scale(0.35);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.15);
+    opacity: 0;
+  }
+}
+
+.ticks {
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  text-align: left;
+}
+.ticks li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #ffffff0a;
+  color: var(--m-mute);
+  font-weight: 600;
+}
+.ticks li.done {
+  color: var(--m-ink);
+  animation: m-in 0.4s ease-out;
+}
+.ticks i {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--m-line);
+  font-style: normal;
+  font-size: 14px;
+}
+.ticks li.done i {
+  background: var(--m-green);
+  border-color: var(--m-green);
+  color: #fff;
+}
+.ticks em {
+  margin-left: auto;
+  font-style: normal;
+  color: #5fb7ff;
+}
+.ticks li.wait i {
+  border-color: var(--m-red);
+  border-top-color: transparent;
+  animation: m-spin 0.9s linear infinite;
+}
+.ticks li.wait .num {
+  margin-left: auto;
+}
+@keyframes m-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* declined: red flash and shockwave */
+.crew-moment.declined {
+  background: radial-gradient(circle at 50% 40%, #5a1a10, var(--m-bg) 75%);
+  animation: m-flash 0.6s ease-out;
+}
+@keyframes m-flash {
+  0% {
+    background: #ef5d3f;
+  }
+}
+.crew-moment.declined .m-card {
+  animation: m-shake 0.5s;
+}
+@keyframes m-shake {
+  20%,
+  60% {
+    transform: translateX(-10px);
+  }
+  40%,
+  80% {
+    transform: translateX(10px);
+  }
+}
+.m-shock {
+  position: relative;
+  width: 160px;
+  height: 160px;
+  margin: 24px auto;
+}
+.m-shock span {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 4px solid var(--m-red);
+  animation: m-shock 1.2s ease-out infinite;
+}
+.m-shock span:nth-child(2) {
+  animation-delay: 0.3s;
+}
+.m-shock span:nth-child(3) {
+  animation-delay: 0.6s;
+}
+@keyframes m-shock {
+  from {
+    transform: scale(0.1);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* accepted: green, a lock snaps shut */
+.crew-moment.accepted {
+  background: radial-gradient(circle at 50% 40%, #12452a, var(--m-bg) 75%);
+}
+.lock {
+  width: 120px;
+  height: 120px;
+  margin: 26px auto 10px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--m-green);
+  box-shadow: 0 0 60px #3fae6a88;
+  animation: m-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.lock svg,
+.held svg {
+  width: 56px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.lock path {
+  animation: m-shut 0.5s 0.25s both cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes m-pop {
+  from {
+    transform: scale(0.3);
+  }
+}
+@keyframes m-shut {
+  from {
+    transform: translateY(-8px);
+  }
+}
+.crew-moment .btn {
+  margin-top: 18px;
+}
+
+/* ---------- hospital desk ---------- */
+.desk-moment {
+  align-content: center;
+}
+.desk-moment::before {
+  /* red edge pulse, like an alarm light */
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 6px var(--m-red);
+  animation: m-edge 1.2s ease-in-out infinite;
+}
+@keyframes m-edge {
+  50% {
+    box-shadow: inset 0 0 120px 10px #ef5d3f55;
+  }
+}
+.m-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  border-radius: 14px;
+  background: var(--m-red);
+  font-size: 18px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.m-bar .m-eta {
+  margin-left: auto;
+  font-size: 18px;
+  color: #fff;
+}
+.m-bar .m-eta b {
+  font-size: 30px;
+  letter-spacing: 0;
+}
+.m-live {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  animation: m-blink 0.8s steps(2) infinite;
+}
+@keyframes m-blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+.m-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr 1fr;
+  gap: 16px;
+  margin: 16px 0;
+}
+.m-grid section {
+  padding: 20px;
+  border: 1px solid var(--m-line);
+  border-radius: 16px;
+  background: #ffffff08;
+}
+.m-label {
+  margin: 0;
+  color: var(--m-mute);
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.m-patient dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 14px;
+  margin: 16px 0 0;
+}
+.m-patient dt {
+  color: var(--m-mute);
+}
+.m-patient dd {
+  margin: 0;
+  font-weight: 600;
+}
+.m-patient dt,
+.m-patient dd {
+  opacity: 0;
+  animation: m-show 0.4s ease-out forwards;
+}
+@keyframes m-show {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.m-patient dt:nth-of-type(2),
+.m-patient dd:nth-of-type(2) {
+  animation-delay: 0.3s;
+}
+.m-patient dt:nth-of-type(3),
+.m-patient dd:nth-of-type(3) {
+  animation-delay: 0.6s;
+}
+.m-patient dt:nth-of-type(4),
+.m-patient dd:nth-of-type(4) {
+  animation-delay: 0.9s;
+}
+
+.approach {
+  width: 100%;
+  display: block;
+}
+.approach .m-ring {
+  fill: none;
+  stroke: #ffffff26;
+  stroke-dasharray: 3 5;
+}
+.approach .road {
+  fill: none;
+  stroke: #ffffff14;
+  stroke-width: 10;
+  stroke-linecap: round;
+}
+.approach .route {
+  fill: none;
+  stroke: var(--m-red);
+  stroke-width: 3;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: m-draw 1.4s 0.3s ease-out forwards;
+}
+@keyframes m-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.approach .amb {
+  fill: #fff;
+}
+.approach .amb-glow {
+  fill: var(--m-red);
+  opacity: 0.5;
+  animation: m-blink 0.5s steps(2) infinite;
+}
+.approach .hosp circle {
+  fill: var(--m-green);
+}
+.approach .hosp path {
+  fill: #fff;
+}
+.approach .from {
+  fill: var(--m-mute);
+  font-size: 12px;
+}
+
+.flip {
+  position: relative;
+  height: 96px;
+  margin: 8px 0 16px;
+  overflow: hidden;
+  font-size: 88px;
+  font-weight: 800;
+  line-height: 96px;
+}
+.flip span {
+  position: absolute;
+  left: 0;
+}
+.flip .was {
+  animation: m-out 0.4s 0.8s ease-in forwards;
+}
+.flip .now {
+  transform: translateY(100%);
+  animation: m-up 0.4s 0.8s ease-out forwards;
+}
+@keyframes m-out {
+  to {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+}
+@keyframes m-up {
+  to {
+    transform: none;
+  }
+}
+.held {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 14px;
+  border-radius: 12px;
+  background: #3fae6a22;
+  border: 1px solid #3fae6a66;
+  opacity: 0;
+  animation: m-snap 0.5s 1s cubic-bezier(0.2, 1.6, 0.4, 1) forwards;
+}
+.held svg {
+  width: 40px;
+  flex: none;
+  stroke: var(--m-green);
+}
+@keyframes m-snap {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.m-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.m-actions .btn {
+  font-size: 16px;
+}
+.m-accept {
+  padding: 16px 30px;
+  font-size: 20px !important;
+  background: var(--m-green);
+  border-color: var(--m-green);
+  color: #fff;
+}
+.m-or {
+  margin-left: 12px;
+  color: var(--m-mute);
+}
+.desk-moment .m-decline {
+  color: var(--m-ink);
+  background: transparent;
+  border-color: #ef5d3f88;
+}
+.desk-moment .m-decline:hover {
+  background: var(--m-red);
+  color: #fff;
+}
+
+.m-result {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  border-radius: 18px;
+  animation: m-in 0.3s ease-out;
+}
+.m-result p {
+  font-size: 20px;
+}
+.desk-moment.accepted .m-result {
+  background: #12452af2;
+}
+.desk-moment.declined .m-result {
+  background: #5a1a10f2;
+}
+.desk-moment.accepted::before,
+.desk-moment.declined::before {
+  animation: none;
+}
+
+@media (max-width: 900px) {
+  .m-grid {
+    grid-template-columns: 1fr;
+  }
+  .m-bar {
+    flex-wrap: wrap;
+    font-size: 15px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moment *,
+  .moment::before {
+    animation-duration: 0.01s !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+.desk-moment.accepted::before {
+  box-shadow: inset 0 0 0 6px var(--m-green);
+}

@@ -22,7 +22,9 @@ export function receiveAlert(alert) {
     patient,
     unit: alert.unit,
     etaMinutes: alert.etaMinutes,
+    pickup: findArea(alert.pickup) ?? null,
     pickupName: findArea(alert.pickup)?.name ?? 'Unknown area',
+    receivedAt: Date.now(),
   });
   state.deskHospitalId = hospital.id; // jump the desk to the hospital being asked
   logActivity(`Pre-alert received · ${patient.label} patient → ${hospital.name} · ${alert.unit}`, 'alert');
@@ -70,4 +72,11 @@ export function handleAlertAnswered(alert) {
   } else {
     notifyChange();
   }
+}
+
+/** The desk opened our pre-alert: show "Seen" on the crew screen. */
+export function handleAlertSeen(alert) {
+  if (state.trip?.alertId !== alert.id) return;
+  state.trip.seenAt = alert.seenAt;
+  notifyChange();
 }

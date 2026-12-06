@@ -47,3 +47,15 @@ export const playAccepted = safely(() => {
   tone(660, 0, 0.6);
   tone(990, 0.12, 0.8, 'sine', 0.1);
 });
+
+/** Urgent hi-lo alarm for an incoming ambulance. Call repeatedly while it should ring. */
+export const playAlarm = safely(() => {
+  [0, 0.32, 0.64, 0.96].forEach((delay, i) => tone(i % 2 ? 740 : 988, delay, 0.28, 'triangle', 0.12));
+});
+
+/** Heavy "clunk" when a bed is locked. */
+export const playLock = safely(() => {
+  tone(140, 0, 0.18, 'square', 0.12);
+  tone(90, 0.05, 0.3, 'sine', 0.2);
+  tone(1320, 0.12, 0.25, 'sine', 0.06);
+});

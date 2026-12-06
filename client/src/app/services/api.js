@@ -37,6 +37,7 @@ export const whenLoginNeeded = (handler) => (onAuthProblem = handler);
  * @param handlers.onHospitalUpdated(hospital)
  * @param handlers.onAlertCreated(alert)    a crew sent a pre-alert to this desk
  * @param handlers.onAlertAnswered(alert)   a desk answered this crew's pre-alert
+ * @param handlers.onAlertSeen(alert)       the desk opened this crew's pre-alert
  */
 export async function connect(handlers = {}) {
   try {
@@ -77,6 +78,10 @@ function openSocket() {
   socket.on(
     'alert:answered',
     live((alert) => liveHandlers.onAlertAnswered?.(alert)),
+  );
+  socket.on(
+    'alert:seen',
+    live((alert) => liveHandlers.onAlertSeen?.(alert)),
   );
 }
 
@@ -123,6 +128,7 @@ export const api = {
   confirmCounts: (hospitalId, source) => request('POST', `/api/hospitals/${hospitalId}/confirm`, { source }),
   setDiverting: (hospitalId, diverting) => request('PATCH', `/api/hospitals/${hospitalId}/diverting`, { diverting }),
   createAlert: (alert) => request('POST', '/api/alerts', { ...alert, clientId: CLIENT_ID }),
+  markSeen: (alertId) => request('POST', `/api/alerts/${alertId}/seen`, {}),
   answerAlert: (alertId, accepted, reason) => request('PATCH', `/api/alerts/${alertId}`, { accepted, reason }),
   /** action: 'cancel' | 'arrived' | 'bed-missing' */
   closeAlert: (alertId, action) => request('POST', `/api/alerts/${alertId}/${action}`, {}),

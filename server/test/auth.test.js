@@ -49,3 +49,12 @@ test('a crew can only close its own alerts', async () => {
   assert.equal(own.status, 200);
   assert.equal(own.body.status, 'cancelled');
 });
+
+test('only the right desk can mark an alert as seen', async () => {
+  const created = await api.call('POST', '/alerts', { hospitalId: 'nim', patient: 'stroke' }, await api.login('crew'));
+  const path = `/alerts/${created.body.id}/seen`;
+  assert.equal((await api.call('POST', path, {}, await api.login('desk-man'))).status, 403);
+  const seen = await api.call('POST', path, {}, await api.login('desk-nim'));
+  assert.equal(seen.status, 200);
+  assert.ok(seen.body.seenAt);
+});

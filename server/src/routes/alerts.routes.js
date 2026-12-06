@@ -9,4 +9,5 @@ export const alertRoutes = Router();
 alertRoutes.get('/', requireRole(...ROLES), asyncRoute(alerts.listAlerts));
 alertRoutes.post('/', requireRole('crew'), asyncRoute(alerts.createAlert));
 alertRoutes.patch('/:id', requireRole('desk'), asyncRoute(alerts.answerAlert));
+alertRoutes.post('/:id/seen', requireRole('desk'), asyncRoute(alerts.markSeen));
 alertRoutes.post('/:id/:action', requireRole('crew'), asyncRoute(alerts.crewAction));

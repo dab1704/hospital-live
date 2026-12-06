@@ -11,6 +11,7 @@
  *   hospital:updated   bed counts changed (public, goes to everyone)
  *   alert:created      a crew sent a pre-alert    → that hospital's desk + command
  *   alert:answered     an alert changed status    → that ambulance + that desk + command
+ *   alert:seen         the desk opened the alert  → that ambulance + that desk + command
  */
 import { readToken } from './auth/tokens.js';
 
@@ -35,6 +36,6 @@ export function broadcast(event, data) {
 export function announceAlert(event, alert) {
   if (!io) return;
   const rooms = [`hospital:${alert.hospitalId}`, 'command'];
-  if (event === 'alert:answered') rooms.push(`unit:${alert.unit}`);
+  if (event !== 'alert:created') rooms.push(`unit:${alert.unit}`);
   io.to(rooms).emit(event, alert);
 }
