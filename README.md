@@ -49,7 +49,14 @@ In live mode each screen signs in as one role. Use the quick buttons in the **Si
 | Hospital desk  | `desk-stj`, `desk-man`, ... (one per hospital) | Update its own beds, accept or decline its pre-alerts |
 | City command   | `command`                                      | See everything, correct any hospital's counts         |
 
-**Two-screen demo:** sign in as `crew` on your phone (use **Pair a phone** on the laptop to get a QR code) and send a pre-alert. Sign the laptop in as that hospital's desk and press **Decline**: the phone re-routes to the next hospital instantly.
+**Two-screen demo (phone = ambulance, laptop = hospital):**
+
+1. Laptop, tab 1: `http://localhost:3000/app.html?login=desk-man#desk` (Manipal desk). Tab 2: `http://localhost:3000/app.html?login=desk-sak#desk` (Sakra desk). Click once on each tab so the alarm can play.
+2. Phone, on the same Wi-Fi: `http://<laptop Wi-Fi address>:3000/app.html?login=crew#crew` (the server prints this address when it starts, and **Pair a phone** shows it as a QR code).
+3. Phone: pick **Stroke**, pickup **Whitefield**, tap **Pre-alert** on Manipal. The laptop is taken over by an incoming-ambulance screen with an alarm; the phone shows "Seen by the hospital desk".
+4. Laptop: decline with a reason. The phone flashes red, vibrates and re-routes to Sakra. Accept on the Sakra tab and the phone turns green: bed locked.
+
+The `?login=` links only work for the demo accounts.
 
 **Without the server:** run any static server in `client/`, for example `npx serve client`, and the app runs in **Demo** mode with simulated bed changes and no login.
 
