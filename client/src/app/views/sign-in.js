@@ -8,6 +8,13 @@ import { $, $$ } from '../utils/dom.js';
 
 const ROLE_NAMES = { crew: 'Crew', desk: 'Desk', command: 'Command' };
 
+/**
+ * Demo shortcut: app.html?login=desk-man signs straight in to that demo
+ * account. The demo password is printed on the sign-in screen anyway; real
+ * accounts would never work like this.
+ */
+const DEMO_PASSWORD = 'hospitallive';
+
 function renderButton() {
   const user = currentUser();
   $('#signInBtn').textContent = user ? `${ROLE_NAMES[user.role]}: ${user.name.replace(/ desk$/, '')}` : 'Sign in';
@@ -62,4 +69,19 @@ export function initSignIn({ onSignedIn }) {
     onSignedIn();
   });
   renderButton();
+  signInFromLink(onSignedIn);
+}
+
+async function signInFromLink(onSignedIn) {
+  const params = new URLSearchParams(location.search);
+  const username = params.get('login');
+  if (!username) return;
+  history.replaceState(null, '', location.pathname + location.hash); // don't sign in again on reload
+  if (currentUser()?.username === username) return;
+  const result = await logIn(username, DEMO_PASSWORD);
+  if (!result?.data) return open(result?.error);
+  renderButton();
+  location.hash = result.data.user.role;
+  onSignedIn();
+  notifyChange();
 }

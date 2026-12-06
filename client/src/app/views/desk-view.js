@@ -112,7 +112,7 @@ export function initDeskView() {
   onButtonClick($('#caps'), (button) => toggleDiverting(state.deskHospitalId, button.dataset.specialty));
   onButtonClick($('#inbox'), (button) => {
     const accepted = button.dataset.answer === 'accept';
-    const reason = 'No bed on arrival, declined by desk';
+    const reason = 'No bed free right now';
     if (button.dataset.alertId) answerIncomingAlert(button.dataset.alertId, accepted, reason);
     else answerPreAlert(accepted, reason);
   });

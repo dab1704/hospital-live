@@ -24,7 +24,7 @@ export async function initPairPhone() {
   const base = info?.lanUrls?.[0];
   if (!base) return; // no Wi-Fi address found, keep the button hidden
 
-  const crewUrl = `${base}/app.html#crew`;
+  const crewUrl = `${base}/app.html?login=crew#crew`; // the phone signs in as the ambulance
   const button = $('#pairBtn');
   const dialog = $('#pairDialog');
   button.hidden = false;
