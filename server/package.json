@@ -1,19 +1,22 @@
 {
   "name": "hospital-live-server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "REST API and live updates for HospitalLive",
   "type": "module",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
-    "test": "node --test"
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\"",
+    "db:reset": "node db/reset.js"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22"
   },
   "dependencies": {
     "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.3",
+    "mysql2": "^3.26.1",
     "socket.io": "^4.8.1"
   }
 }
