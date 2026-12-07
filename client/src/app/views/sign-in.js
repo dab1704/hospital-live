@@ -2,18 +2,12 @@
  * Live mode only: the "Sign in" button and dialog. The quick buttons fill in
  * a demo account; the server decides what each account may do.
  */
-import { currentUser, logIn, logOut, whenLoginNeeded } from '../services/api.js';
-import { state, notifyChange } from '../state.js';
+import { currentUser, logIn, logOut, whenLoginNeeded, DEMO_PASSWORD } from '../services/api.js';
+import { startReception, stopReception } from '../services/reception.js';
+import { state, notifyChange, onChange } from '../state.js';
 import { $, $$ } from '../utils/dom.js';
 
 const ROLE_NAMES = { crew: 'Crew', desk: 'Desk', command: 'Command' };
-
-/**
- * Demo shortcut: app.html?login=desk-man signs straight in to that demo
- * account. The demo password is printed on the sign-in screen anyway; real
- * accounts would never work like this.
- */
-const DEMO_PASSWORD = 'hospitallive';
 
 function renderButton() {
   const user = currentUser();
@@ -44,6 +38,7 @@ export function initSignIn({ onSignedIn }) {
   $('#signInBtn').addEventListener('click', () => open());
   $('#signInClose').addEventListener('click', () => $('#signInDialog').close());
   $('#signOut').addEventListener('click', () => {
+    stopReception();
     logOut();
     renderButton();
     onSignedIn();
@@ -56,6 +51,7 @@ export function initSignIn({ onSignedIn }) {
       $('#signInError').textContent = result?.error ?? 'Server not reachable';
       return;
     }
+    stopReception();
     renderButton();
     location.hash = result.data.user.role; // go to the screen for this role
     $('#signInDialog').close();
@@ -69,6 +65,7 @@ export function initSignIn({ onSignedIn }) {
     onSignedIn();
   });
   renderButton();
+  onChange(renderButton); // reception switches logins on its own
   signInFromLink(onSignedIn);
 }
 
@@ -77,6 +74,8 @@ async function signInFromLink(onSignedIn) {
   const username = params.get('login');
   if (!username) return;
   history.replaceState(null, '', location.pathname + location.hash); // don't sign in again on reload
+  if (username === 'reception') return startReception(onSignedIn); // laptop receives any hospital's pre-alert
+  stopReception();
   if (currentUser()?.username === username) return;
   const result = await logIn(username, DEMO_PASSWORD);
   if (!result?.data) return open(result?.error);

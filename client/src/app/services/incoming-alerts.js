@@ -10,6 +10,7 @@ import { logActivity } from './activity-log.js';
 import { answerPreAlert } from './trips.js';
 import { api, currentUser } from './api.js';
 import { playIncoming } from '../utils/beep.js';
+import { afterAnswerInReception } from './reception.js';
 
 /** A crew on another screen sent a pre-alert: show it on this desk. */
 export function receiveAlert(alert) {
@@ -62,6 +63,7 @@ export async function answerIncomingAlert(alertId, accepted, reason) {
     logActivity(`Accepted · ${hospital.name} holds ${BED_TYPES[alert.patient.bed]} for ${alert.unit}`, 'alert');
   else logActivity(`Declined · ${hospital.name}: ${reason}`, 'flag');
   notifyChange();
+  afterAnswerInReception();
 }
 
 /** Some desk answered an alert: if it was ours, move our trip on. */

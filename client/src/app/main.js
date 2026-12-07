@@ -14,6 +14,7 @@ import { initCrewMoment, renderCrewMoment } from './views/crew-moment.js';
 import { initDeskMoment, renderDeskMoment } from './views/desk-moment.js';
 import { initPairPhone } from './views/pair-phone.js';
 import { initSignIn } from './views/sign-in.js';
+import { receiveInReception, resumeReception } from './services/reception.js';
 import { initCrewView, renderCrewView, refreshTripCard, updateTripEta, focusHospital } from './views/crew-view.js';
 import { initMap, placeAmbulance, renderMap } from './views/map-view.js';
 import { initDeskView, renderDeskView } from './views/desk-view.js';
@@ -126,7 +127,7 @@ async function start() {
   // Live mode if the Node server is running, demo mode otherwise.
   const serverHospitals = await connect({
     onHospitalUpdated: applyRemoteUpdate,
-    onAlertCreated: receiveAlert,
+    onAlertCreated: (alert) => receiveInReception(alert) || receiveAlert(alert),
     onAlertAnswered: handleAlertAnswered,
     onAlertSeen: handleAlertSeen,
   });
@@ -134,6 +135,7 @@ async function start() {
     mode = 'Live';
     state.hospitals = serverHospitals;
     renderAll();
+    resumeReception(reloadFromServer); // a reloaded reception tab carries on
     initSignIn({ onSignedIn: reloadFromServer });
     loadPendingAlerts();
     initPairPhone();

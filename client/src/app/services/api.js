@@ -19,6 +19,13 @@ let liveHandlers = {};
 let onAuthProblem = () => {};
 let rehearsal = false; // the guided demo runs locally even when the server is up
 
+/**
+ * Demo shortcut: app.html?login=desk-man signs straight in to that demo
+ * account. The demo password is printed on the sign-in screen anyway; real
+ * accounts would never work like this.
+ */
+export const DEMO_PASSWORD = 'hospitallive';
+
 const TOKEN_KEY = 'hospitallive.session';
 let session = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null'); // { token, user }
 

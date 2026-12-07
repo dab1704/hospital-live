@@ -1288,3 +1288,29 @@ td.zero {
   color: var(--infra, #4da3ff);
   border-color: currentColor;
 }
+
+/* Reception mode (?login=reception): the laptop receives any hospital's pre-alert */
+.reception-badge {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #0c111b;
+  color: #dfe7f3;
+  border: 1px solid #1d2636;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.35);
+}
+.reception-badge .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4da3ff;
+  box-shadow: 0 0 8px #4da3ff;
+}
