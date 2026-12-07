@@ -94,5 +94,5 @@ Hospital names are real Bengaluru hospitals. All bed numbers, update times and t
 
 ## Credits
 
-- **Map roads:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, available under the Open Database Licence (ODbL). The arterial road skeleton (`client/src/app/data/roads.json`) is a compacted copy of the one exported by Aureon.
-- **Map style and app sound:** after [Aureon](https://github.com/RMP2005/Aureon) by Mayank Prakash (MIT licence): the dark road-network map look and the drone-and-distant-siren ambience (`client/src/app/utils/ambience.js`).
+- **Map roads:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, available under the Open Database Licence (ODbL). The arterial road skeleton (`client/src/app/data/roads.json`) is a compacted copy of the one exported by Aureon. The landing page uses the fuller network in `client/assets/data/bengaluru-roads.bin` (packed by `scripts/make-road-data.mjs`, see `client/assets/data/README.md`).
+- **Map style and sound:** after [Aureon](https://github.com/RMP2005/Aureon) by Mayank Prakash (MIT licence): the dark road-network map look and the drone-and-distant-siren ambience (`client/src/app/utils/ambience.js` in the app, `client/src/landing/audio/sound-engine.js` on the landing page).

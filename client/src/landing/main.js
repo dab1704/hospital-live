@@ -165,12 +165,6 @@ function updateStoryUi(p) {
   lastStage = stage;
 }
 
-function heartbeatRate(p) {
-  if (p >= 0.97) return 0.9;
-  if (p >= 0.6 && p < 0.75) return 2.1; // tense: just declined
-  return 1.15;
-}
-
 /* ---------- 3D scene (skipped gracefully if WebGL or the CDN is missing) ---------- */
 function hasWebGL() {
   const probe = document.createElement('canvas');
@@ -198,8 +192,7 @@ async function start() {
 
     const { speed } = scene ? scene.render({ progress, delta, time, holdCountdown: holdCountdown() }) : { speed: 0 };
     if (story) {
-      sound.update({ speed, time, arrived: progress > 0.97 });
-      sound.heartbeat(heartbeatRate(progress));
+      sound.update({ speed, arrived: progress > 0.97 });
       updateStoryUi(progress);
     }
     requestAnimationFrame(frame);
