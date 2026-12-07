@@ -20,7 +20,10 @@ let io = null;
 export function attachRealtime(server) {
   io = server;
   io.on('connection', (socket) => {
-    const user = readToken(socket.handshake.auth?.token);
+    const token = socket.handshake.auth?.token;
+    const user = readToken(token);
+    // a screen left open across a server restart: tell it to sign in again
+    if (token && !user) socket.emit('session:expired');
     if (user?.role === 'desk') socket.join(`hospital:${user.hospitalId}`);
     if (user?.role === 'crew') socket.join(`unit:${user.unit}`);
     if (user?.role === 'command') socket.join('command');

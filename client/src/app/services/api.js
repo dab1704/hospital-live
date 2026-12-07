@@ -53,7 +53,7 @@ export async function connect(handlers = {}) {
     const hospitals = await response.json();
     online = true;
     liveHandlers = handlers;
-    if (session && !(await request('GET', '/api/auth/me'))?.data) saveSession(null); // token expired
+    if (session && !(await request('GET', '/api/auth/me'))?.data && !(await renewDemoLogin())) saveSession(null);
     openSocket();
     return hospitals;
   } catch {
@@ -73,6 +73,7 @@ function openSocket() {
   }
   socket?.disconnect();
   socket = window.io({ auth: { token: session?.token } });
+  socket.on('session:expired', renewDemoLogin); // reopens the socket with a fresh token
   const live = (handler) => (data) => !rehearsal && handler(data);
   socket.on(
     'hospital:updated',
@@ -98,7 +99,21 @@ function saveSession(next) {
   else sessionStorage.removeItem(TOKEN_KEY);
 }
 
-async function request(method, path, body) {
+/**
+ * The server signs logins with a secret that changes when it restarts (unless
+ * JWT_SECRET is set), so a phone left open across a restart holds a dead token.
+ * Demo accounts all share DEMO_PASSWORD, so sign the same account in again
+ * quietly instead of interrupting the demo with a login box.
+ */
+async function renewDemoLogin() {
+  const username = session?.user?.username;
+  if (!username) return false;
+  saveSession(null);
+  const result = await logIn(username, DEMO_PASSWORD);
+  return Boolean(result?.data);
+}
+
+async function request(method, path, body, { retried = false } = {}) {
   if (!isOnline() && path !== '/api/auth/login') return null;
   const headers = { 'Content-Type': 'application/json' };
   if (session) headers.Authorization = `Bearer ${session.token}`;
@@ -106,7 +121,9 @@ async function request(method, path, body) {
     const response = await fetch(path, { method, headers, body: body && JSON.stringify(body) });
     const json = await response.json().catch(() => ({}));
     if (response.ok) return { data: json };
-    if (response.status === 401 || response.status === 403) onAuthProblem(json.error);
+    const tokenDead = response.status === 401 && session && path !== '/api/auth/me';
+    if (tokenDead && !retried && (await renewDemoLogin())) return request(method, path, body, { retried: true });
+    if ((response.status === 401 || response.status === 403) && path !== '/api/auth/me') onAuthProblem(json.error);
     return { error: json.error || `Server error ${response.status}`, status: response.status };
   } catch {
     return null;
