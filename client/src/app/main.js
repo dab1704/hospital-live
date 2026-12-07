@@ -21,6 +21,7 @@ import { renderCommandView } from './views/command-view.js';
 import { $, $$ } from './utils/dom.js';
 import { forgetNumbers, runCountTweens } from './utils/animate.js';
 import { clockTime } from './utils/time.js';
+import { initAmbience, setSirenLevel } from './utils/ambience.js';
 
 const VIEWS = ['crew', 'desk', 'command'];
 let mode = 'Demo'; // 'Live' when the Node server answers
@@ -33,6 +34,15 @@ function renderAll() {
   renderCommandView();
   runCountTweens(document);
   renderTicker();
+  setSirenLevel(sirenLevelNow());
+}
+
+/** The distant siren swells while an ambulance is waiting, re-routing or on its way. */
+const SIREN_BY_TRIP = { alert: 0.6, declined: 0.8, enroute: 1 };
+function sirenLevelNow() {
+  if (state.view === 'crew') return SIREN_BY_TRIP[state.trip?.status] ?? 0;
+  if (state.view === 'desk') return state.incomingAlerts.length ? 0.6 : 0;
+  return 0;
 }
 
 /** One-line "latest event" ticker in the header. */
@@ -53,6 +63,7 @@ function showViewFromHash() {
     tab.setAttribute('aria-current', tab.dataset.view === state.view ? 'page' : 'false');
   }
   if (state.view === 'crew') requestAnimationFrame(renderMap);
+  setSirenLevel(sirenLevelNow());
   if (state.view === 'command') {
     forgetNumbers('kpi:'); // let the big numbers count up again
     renderCommandView();
@@ -101,6 +112,7 @@ async function start() {
   initDeskView();
   initCrewMoment();
   initDeskMoment();
+  initAmbience($('#soundBtn'));
   $('#demoBtn').addEventListener('click', () =>
     startDemo(goToView, { onEnd: () => mode === 'Live' && reloadFromServer() }),
   );

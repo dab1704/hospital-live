@@ -84,10 +84,15 @@ The site runs on GitHub Pages in demo mode (no server needed).
 
 ## Tech
 
-- **Frontend:** HTML, CSS, JavaScript ES modules, SVG map, Three.js (3D), Web Audio API (sound). No framework, no build step.
+- **Frontend:** HTML, CSS, JavaScript ES modules, a canvas + SVG map on real OpenStreetMap roads, Three.js (3D), Web Audio API (sound). No framework, no build step.
 - **Backend:** Node.js, Express, Socket.io, MySQL 8 (`mysql2`), JWT logins with scrypt-hashed passwords.
 - **Tests:** Node's built-in test runner.
 
 ## Data
 
 Hospital names are real Bengaluru hospitals. All bed numbers, update times and trust scores are **sample data** for this prototype. There is no live connection to any hospital: a real rollout would need each hospital's agreement and a feed from its admission system.
+
+## Credits
+
+- **Map roads:** © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, available under the Open Database Licence (ODbL). The arterial road skeleton (`client/src/app/data/roads.json`) is a compacted copy of the one exported by Aureon.
+- **Map style and app sound:** after [Aureon](https://github.com/RMP2005/Aureon) by Mayank Prakash (MIT licence): the dark road-network map look and the drone-and-distant-siren ambience (`client/src/app/utils/ambience.js`).

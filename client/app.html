@@ -32,7 +32,8 @@
       <div class="tright">
         <span class="clock num"><span class="live"></span><span id="clk"></span></span
         ><button class="btn ghost" id="signInBtn" type="button" hidden>Sign in</button
-        ><button class="btn ghost" id="pairBtn" type="button" hidden>Pair a phone</button>
+        ><button class="btn ghost" id="pairBtn" type="button" hidden>Pair a phone</button
+        ><button class="btn ghost sound-btn" id="soundBtn" type="button" aria-pressed="false">Sound off</button>
         <button class="btn" id="demoBtn">Play 25-second demo</button>
       </div>
     </header>
@@ -68,6 +69,7 @@
           </div>
         </div>
         <div class="mapwrap">
+          <canvas id="roads" aria-hidden="true"></canvas>
           <svg id="map" role="img" aria-label="Map of Bengaluru hospitals with free beds"></svg>
           <div class="mapinfo" id="mapinfo"></div>
           <div class="legend">

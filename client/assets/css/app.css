@@ -1234,3 +1234,57 @@ td.zero {
   background: #f2c77d33;
   border-bottom: 1px solid #f2c77d66;
 }
+
+/* Crew map, after Aureon's digital twin: the real road network glowing in
+   a dark void, hospitals as blue infrastructure. Dark in both themes. */
+.mapwrap {
+  --map: #05070d;
+  --panel: #0c111b;
+  --ink: #dfe7f3;
+  --mute: #6d7a90;
+  --line: #1d2636;
+  --infra: #4da3ff;
+  background: radial-gradient(ellipse at 50% 45%, #0b1120 0%, #05070d 70%);
+  color: var(--ink);
+}
+#roads {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#map text.place {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  fill: var(--mute);
+}
+#map text.credit {
+  font-size: 10px;
+  fill: var(--mute);
+  opacity: 0.8;
+}
+.mapwrap .legend {
+  background: rgb(12 17 27 / 0.82);
+  backdrop-filter: blur(6px);
+}
+.mapwrap .lg {
+  border-color: var(--infra);
+}
+.mapwrap .lg.x {
+  border-color: var(--brick);
+}
+.mapwrap .mapinfo > span {
+  background: rgb(12 17 27 / 0.82);
+  backdrop-filter: blur(6px);
+  box-shadow: none;
+}
+.mapwrap .mapinfo > span.hot {
+  background: var(--brick);
+}
+.sound-btn[aria-pressed='true'] {
+  color: var(--infra, #4da3ff);
+  border-color: currentColor;
+}
