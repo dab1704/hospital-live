@@ -90,7 +90,7 @@ The site runs on GitHub Pages in demo mode (no server needed).
 
 ## Data
 
-Hospital names are real Bengaluru hospitals. All bed numbers, update times and trust scores are **sample data** for this prototype. There is no live connection to any hospital: a real rollout would need each hospital's agreement and a feed from its admission system.
+The Hospital names are real Bengaluru hospitals. All bed numbers, update times and trust scores are **sample data** for this prototype. There is no live connection to any hospital: a real rollout would need each hospital's agreement and a feed from its admission system.
 
 ## Credits
 
