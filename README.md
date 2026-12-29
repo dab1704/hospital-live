@@ -1,6 +1,6 @@
 # HospitalLive
 
-Live hospital bed availability for ambulances in Bengaluru.
+The Live hospital bed availability for ambulances in Bengaluru.
 
 A V-semester mini project (BCS506), BMSIT&M CSE, 2026-27, by Debangshu Banerjee and Swabhiman Swain.
 
